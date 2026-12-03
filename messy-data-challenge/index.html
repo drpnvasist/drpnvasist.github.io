@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Find ten planted data-quality issues in an industry spreadsheet, name them, and judge the business risk.">
+<title>Messy Data Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* LAYOUT: a flame-orange title slab with a slanted cut, a red stage bar, a scrolling industry marquee,
+   then the work on deep maroon. Condensed all-caps headlines, serif lede, cream "paper" spreadsheet. */
+:root{
+ color-scheme:dark;
+ --maroon:#760000;--flame:#f85e34;--red:#ce1f1a;--cream:#eee3d1;--black:#020202;--tan:#f8a351;
+ --bg:#760000;--panel:#650000;--ink:#eee3d1;--mute:#e9c4ae;--line:#a3332a;--soft:#5a0000;
+ --ok:#a6e3b8;--bad:#f8a351;--on-acc:#1c0000;
+ --paper:#f7f0e4;--paper-ink:#020202;--grid:#e2d5c0;--head:#ece0cc;--hdr:#f3e2c9;--flag:#ffd9a8;--hit:#cfe6d6;--miss:#f9c4b4;--falsec:#e4dccf;
+ --display:Anton,"Oswald",Impact,"Arial Narrow",sans-serif;
+ --text:"Inter Tight","Segoe UI",system-ui,sans-serif;
+ --serif:Fraunces,Georgia,"Times New Roman",serif;
+ --e-io:cubic-bezier(.45,0,.55,1);--e-out:cubic-bezier(.5,1,.89,1);--e-expo:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;
+ --bg:#eee3d1;--panel:#f6efe2;--ink:#1c0000;--mute:#6a3a2a;--line:#d2bea2;--soft:#e6d7bf;--ok:#0f6b3c;--bad:#ce1f1a}}
+:root[data-theme="light"]{color-scheme:light;
+ --bg:#eee3d1;--panel:#f6efe2;--ink:#1c0000;--mute:#6a3a2a;--line:#d2bea2;--soft:#e6d7bf;--ok:#0f6b3c;--bad:#ce1f1a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:var(--flame);color:var(--black)}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.9;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,3.2vw,44px);white-space:nowrap}h2{font-size:clamp(28px,2.8vw,40px)}h3{font-size:clamp(20px,2vw,26px);line-height:1}
+.in{max-width:1320px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* hero slab */
+.hero{background:var(--flame) repeating-linear-gradient(118deg,transparent 0 54px,#ce1f1a40 54px 56px);color:var(--black);
+ margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 9px);padding-bottom:9px;position:relative;z-index:2}
+.top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap}
+.navin{display:flex;align-items:center;gap:16px}.navin .stages{flex:1}
+.home{flex:none;display:inline-flex;align-items:center;gap:8px;margin-bottom:-4px;padding:6px 0 6px 18px;border-left:1px solid #eee3d166;font:400 15px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--cream);text-decoration:none;background-image:linear-gradient(currentColor,currentColor);background-position:18px 100%;background-size:0 1px;background-repeat:no-repeat;transition:background-size .3s var(--e-io),color .3s var(--e-io)}
+.home::before{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transform:scaleX(-1)}
+.home:hover{color:var(--black);background-size:calc(100% - 18px) 1px}.home:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+.split{display:flex;gap:.25em}
+.split .ln{display:block;overflow:clip;padding-bottom:.04em}
+.split .ln>span{display:block;animation:rise 1.1s var(--e-expo) both}
+.split .ln:nth-child(2)>span{animation-delay:.09s}
+.lede{font:300 italic clamp(16px,1.35vw,19px)/1.2 var(--serif);margin:0;animation:fade .9s .35s var(--e-out) both}
+.tick{display:flex;align-items:center;gap:14px;background:var(--black);color:var(--cream);padding:8px 14px;animation:fade .9s .45s var(--e-out) both}
+.tick small{font:600 11px/1.1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--tan);max-width:7em}
+.tick b{display:block;font:400 34px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}.tick b span{color:var(--flame);font-size:.55em}
+.segs{display:flex;gap:3px;width:120px}.segs i{flex:1;height:8px;background:#eee3d126;transform-origin:left;transition:background .35s var(--e-io)}
+.segs i.on{background:var(--flame);animation:seg .5s var(--e-expo)}
+
+/* stage bar */
+.navbar{background:var(--red);color:var(--cream);padding-bottom:8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),0 100%);position:relative;z-index:1}
+.stages{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.stages div{flex:1 0 auto;display:flex;align-items:center;font:400 clamp(15px,1.3vw,18px)/1 var(--display);text-transform:uppercase;letter-spacing:.01em;padding:11px 4px 7px;color:#eee3d1b3;transition:color .35s var(--e-io)}
+.stages span{font:500 12px/1 var(--text);letter-spacing:.08em;margin-right:10px;opacity:.8}
+.stages div::before{content:"";width:0;height:.7em;margin-right:0;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:width .35s var(--e-out),margin .35s var(--e-out)}
+.stages div.on{color:var(--black)}.stages div.on::before{width:.72em;margin-right:.3em}
+:root{--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 8.5h14.2L8.6 2.9 10.7.8 19.9 10l-9.2 9.2-2.1-2.1 5.6-5.6H0z'/%3E%3C/svg%3E")}
+
+/* marquee */
+.mq{overflow:clip;border-bottom:1px solid var(--line);padding-block:6px;white-space:nowrap;opacity:.55}
+.mq div{display:inline-flex;gap:.9em;font:400 13px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);animation:mq 120s linear infinite}
+.mq em{font-style:normal}.mq i{font-style:normal;color:var(--flame)}
+body:has(#v0[hidden]) .mq{display:none}
+
+main{padding-block:clamp(12px,2vh,24px) 14px}
+section:not([hidden]){animation:wipe .9s var(--e-expo) both}
+section:not([hidden]) h2{animation:rise .9s .08s var(--e-expo) both}
+section[hidden]{display:none}
+.intro{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}
+.intro h2{flex:none;padding-left:14px;padding-top:.06em}
+.intro p{font:300 clamp(16px,1.3vw,18px)/1.35 var(--serif);color:var(--mute);margin:0;flex:1 1 420px;max-width:80ch}
+
+/* industry cards */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:20px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+/* each card spans 4 subgrid rows so tag, title, description and column list line up across a row */
+.grid>.card{grid-row:span 4;display:grid;grid-template-rows:subgrid;row-gap:8px;align-content:start;padding:20px 18px 20px}
+@media(min-width:860px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:460px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card .cols{align-self:start;margin-top:6px;padding-top:10px;border-top:1px dashed currentColor;font-size:12px;line-height:1.5;opacity:.6;letter-spacing:.01em}
+.card{position:relative;text-align:left;background:linear-gradient(var(--flame),var(--flame)) bottom/100% 0 no-repeat;border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:12px 14px 14px;cursor:pointer;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:6px;min-height:44px;
+ transition:background-size .5s var(--e-io),color .35s var(--e-io)}
+.card:hover,.card:focus-visible{background-size:100% 100%;color:var(--black)}
+.card h3{display:flex;align-items:center;font-size:clamp(22px,2vw,32px)}
+.card h3::before{content:"";flex:none;width:0;height:.66em;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:width .35s var(--e-out),margin .35s var(--e-out)}
+.card:hover h3::before,.card:focus-visible h3::before{width:.72em;margin-right:.2em}
+.card .m{font-size:14.5px;line-height:1.45;color:inherit;opacity:.78}
+.tag{font:400 italic 15px/1 var(--serif);color:var(--flame);transition:color .35s var(--e-io)}.card:hover .tag,.card:focus-visible .tag{color:var(--black)}
+
+/* buttons */
+.btn{position:relative;overflow:clip;font:400 16px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;min-height:44px;padding:0 20px;border:1px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) left/0 100% no-repeat;color:var(--ink);cursor:pointer;
+ transition:background-size .45s var(--e-io),color .35s var(--e-io)}
+.btn:hover{background-size:100% 100%;color:var(--bg)}
+.btn.pri{background:var(--flame);border-color:var(--flame);color:var(--on-acc);padding:0 54px 0 20px;transition:padding .4s var(--e-out)}
+.btn.pri::before,.btn.pri::after{content:"";position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:transform .4s var(--e-out)}
+.btn.pri::after{right:20px}.btn.pri::before{left:-24px}
+.btn.pri:not([disabled]):hover{padding:0 20px 0 54px;color:var(--on-acc)}
+.btn.pri:not([disabled]):hover::after{transform:translateX(48px)}.btn.pri:not([disabled]):hover::before{transform:translateX(44px)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}.btn.pri[disabled]{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:focus-visible,.card:focus-visible,td.c:focus-visible,.opt:focus-visible,.link:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.link{background:none;border:0;color:inherit;opacity:.75;font:600 13px var(--text);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;min-height:36px;padding:4px 0;
+ background-image:linear-gradient(currentColor,currentColor);background-position:left 85%;background-size:0 1px;background-repeat:no-repeat;transition:background-size .3s var(--e-io)}
+.link:hover{background-size:100% 1px;opacity:1}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--black);color:var(--cream);padding:14px 20px;font:500 15px var(--text);opacity:0;transition:opacity .4s var(--e-io),transform .5s var(--e-expo);pointer-events:none;z-index:40;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:#020202cc;z-index:30;display:grid;place-items:center;padding:16px}
+.modal .box{background:var(--paper);color:var(--paper-ink);padding:24px;max-width:min(980px,100%);max-height:92vh;overflow:auto;animation:wipe .7s var(--e-expo)}
+.modal img{width:100%;height:auto;border:1px solid var(--grid);margin:12px 0}
+.modal .btn{--ink:#020202;--bg:#f7f0e4}
+
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.muted{color:var(--mute)}.small{font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;justify-content:space-between;margin:0 0 12px}
+.bar>div:first-child{flex:1 1 480px}
+.bar p{font:300 17px/1.3 var(--serif)}
+.b1{align-items:center;gap:6px 16px;margin-bottom:10px}.b1 .row{gap:10px}
+.note{flex:1 1 100%;font-size:13.5px;line-height:1.35;color:var(--mute);margin:0}
+.note i{font:400 italic 15px var(--serif);color:var(--ink);margin-right:6px}
+
+/* the sheet: cream paper in both themes; row height is fitted to the window by script */
+.sheet{overflow:auto;background:var(--paper);color:var(--paper-ink);max-height:72vh;box-shadow:0 30px 60px -30px #0008}
+.sheet table{border-collapse:separate;border-spacing:0;font:clamp(11.5px,calc(var(--rh,30px) * .48),14px)/1.1 var(--text);font-variant-numeric:tabular-nums;min-width:100%}
+.sheet th,.sheet td{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);height:var(--rh,30px);padding:0 8px;white-space:nowrap}
+#v1 .sheet{max-height:none}
+.sheet thead th{position:sticky;top:0;background:var(--head);color:#6a3a2a;font-weight:500;text-align:center;z-index:2}
+.sheet th.rn{position:sticky;left:0;background:var(--head);color:#6a3a2a;font-weight:500;text-align:center;min-width:42px;z-index:1}
+.sheet thead th.rn{z-index:3}
+.sheet tr.hdr td{font-weight:700;background:var(--hdr)}
+td.c{cursor:pointer;text-align:left;transition:background .3s var(--e-io),box-shadow .2s var(--e-io)}td.c.num{text-align:right}
+td.c:hover{box-shadow:inset 0 0 0 2px var(--black)}
+td.c.sel{box-shadow:inset 0 0 0 2px var(--flame)}
+td.c.flag{background:var(--flag);box-shadow:inset 3px 0 0 var(--flame)}
+td.c.r-hit{background:var(--hit)}td.c.r-miss{background:var(--miss)}td.c.r-false{background:var(--falsec);text-decoration:line-through;color:#7a6658}
+td.c.blank::after{content:"\00a0"}
+
+/* popover */
+.pop{position:fixed;z-index:20;width:min(380px,calc(100vw - 24px));background:var(--paper);color:var(--paper-ink);box-shadow:0 24px 60px #0007;padding:18px;
+ --panel:#f7f0e4;--ink:#020202;--line:#d9c8ae;--mute:#6a3a2a;--soft:#ece0cc;animation:pop .45s var(--e-expo)}
+.pop h3{font-size:24px}.pop .v{background:var(--soft);padding:4px 9px;display:inline-block;margin:8px 0 10px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.opt{display:block;width:100%;text-align:left;font:500 15px/1.35 var(--text);min-height:44px;padding:10px 14px;margin:6px 0;border:1px solid var(--line);color:var(--ink);cursor:pointer;
+ background:linear-gradient(var(--flame),var(--flame)) left/0 100% no-repeat var(--panel);transition:background-size .4s var(--e-io),color .3s var(--e-io),border-color .3s}
+.opt:hover{background-size:100% 100%;color:var(--black);border-color:var(--flame)}
+.opt.on{background:var(--black);border-color:var(--black);color:var(--cream)}
+
+/* risk + feedback */
+.cards{display:grid;gap:0;border-top:1px solid var(--line)}
+.rk,.fb{border-bottom:1px solid var(--line);padding:22px 0;animation:rise .8s var(--e-expo) both}
+.rk:nth-child(2),.fb:nth-child(2){animation-delay:.05s}.rk:nth-child(3),.fb:nth-child(3){animation-delay:.1s}.rk:nth-child(4),.fb:nth-child(4){animation-delay:.15s}
+.rk .hd{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+.ref{font:400 16px/1 var(--display);letter-spacing:.04em;background:var(--black);color:var(--cream);padding:5px 9px}
+.rk .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.rk .opt{margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:18px 20px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}
+.stat b{display:block;font:400 clamp(46px,6vw,84px)/.9 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat span{font:300 italic 17px var(--serif);color:var(--mute)}
+.stat.hi b{color:var(--flame)}
+.fb h3{font-size:24px}.fb p{margin:8px 0;max-width:80ch}.fb .k{font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;margin-right:6px}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--bad);font-weight:600}
+.fb .ok,.fb .no{font:400 15px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:12px 0}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+#v3>h3{font-size:30px}
+
+@keyframes rise{from{transform:translateY(105%);clip-path:inset(0 0 100% 0)}to{transform:none;clip-path:inset(0 0 -10% 0)}}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+@keyframes wipe{from{clip-path:polygon(0 0,100% 0,100% 0,0 0)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+@keyframes pop{from{clip-path:inset(0 0 100% 0);transform:translateY(-6px)}to{clip-path:inset(0 0 0 0)}}
+@keyframes seg{from{transform:scaleX(0)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+@media(max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}.rk .opts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.lede{display:none}.tick small{display:none}.segs{width:90px}}
+@media(max-width:640px){.pop{left:12px!important;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto!important;width:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+ <div class="in top">
+  <div class="brand">
+   <h1 class="split" aria-label="Messy data challenge"><span class="ln" aria-hidden="true"><span>Messy data</span></span><span class="ln" aria-hidden="true"><span>challenge</span></span></h1>
+   <p class="lede">Spot the issue, name it, judge the business risk.</p>
+  </div>
+  <div class="tick" aria-live="polite"><small>Issues found</small><b id="tk">0<span> / 10</span></b><div class="segs" id="segs"></div></div>
+ </div>
+</header>
+<nav class="navbar" aria-label="Stages"><div class="in navin"><div class="stages" id="stages"></div><a class="home" href="https://drpnvasist.com/">Home</a></div></nav>
+<div class="mq" aria-hidden="true"><div><span>Retail</span><i>✶</i><em>Banking</em><i>✶</i><span>Healthcare</span><i>✶</i><em>Manufacturing</em><i>✶</i><span>Logistics</span><i>✶</i><em>Human Resources</em><i>✶</i><span>Insurance</span><i>✶</i><em>Telecom</em><i>✶</i><span>Hospitality</span><i>✶</i><em>IT Services</em><i>✶</i><span>Retail</span><i>✶</i><em>Banking</em><i>✶</i><span>Healthcare</span><i>✶</i><em>Manufacturing</em><i>✶</i><span>Logistics</span><i>✶</i><em>Human Resources</em><i>✶</i><span>Insurance</span><i>✶</i><em>Telecom</em><i>✶</i><span>Hospitality</span><i>✶</i><em>IT Services</em><i>✶</i></div></div>
+<main class="in">
+<section id="v0">
+ <div class="intro"><h2>Choose an industry</h2><p>Each sheet has 20 rows, 10 columns and exactly ten planted data-quality issues. Click a cell you suspect, name the problem, then judge what it could cost the business. The data is invented for this exercise.</p></div>
+ <div class="grid" id="inds"></div>
+</section>
+<section id="v1" hidden>
+ <div class="bar b1"><h2 id="t1"></h2>
+ <div class="row"><span class="muted small" id="fl"></span><button class="btn" id="back0">Change industry</button><button class="btn pri" id="sub">Submit and assess risks</button></div>
+ <p class="note"><i id="c1"></i> Find 6 of 10 to submit. Click a cell to flag and name it; flag a duplicate row from any of its cells.</p></div>
+ <div class="sheet" id="sh"></div>
+</section>
+<section id="v2" hidden>
+ <div class="bar"><div><h2>What could each issue cost the business?</h2><p class="muted" style="margin:8px 0 0">Choose the most likely business risk for every issue you found. Feedback unlocks once each one has an answer.</p></div>
+ <div class="row"><span class="muted small" id="ans"></span><button class="btn pri" id="sub2">See feedback</button></div></div>
+ <div class="cards" id="rks"></div>
+</section>
+<section id="v3" hidden></section>
+</main>
+<div class="pop" id="pop" hidden role="dialog" aria-label="Name the issue"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal" id="modal" hidden role="dialog" aria-label="Result image"><div class="box"><h3>Copy your result</h3><p class="small" style="margin:6px 0 0;color:#6a3a2a">This browser blocked copying images from the page. Right-click the image (or press and hold on a phone) and choose Copy image, or download it.</p><img id="mimg" alt="Snapshot of your challenge result"><div class="row"><button class="btn pri" id="mdl">Download PNG</button><button class="btn" id="mcl">Close</button></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T={dup:'Duplicate record',near:'Same entity entered twice (near-duplicate)',miss:'Missing value',name:'Inconsistent naming or category label',datefmt:'Inconsistent date format',numfmt:'Inconsistent number or ID format',typo:'Typo or manual entry error',range:'Impossible or out-of-range value',calc:'Calculation or cross-field mismatch',unit:'Wrong unit or scale',code:'Invalid code, ID or reference',logic:'Illogical date sequence or combination',dtype:'Text in a numeric field',outlier:'Statistical outlier'};
+const CONF={dup:['near','calc','outlier'],near:['dup','typo','name'],miss:['dtype','code','range'],name:['typo','code','near'],datefmt:['logic','typo','dtype'],numfmt:['typo','dtype','range'],typo:['name','code','numfmt'],range:['outlier','unit','typo'],calc:['outlier','unit','dup'],unit:['outlier','range','calc'],code:['typo','miss','name'],logic:['datefmt','range','miss'],dtype:['miss','numfmt','typo']};
+/* helpers for building sheets */
+const p2=n=>String(n).padStart(2,'0'),MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const add=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const P=iso=>iso.split('-').map(Number);
+const dmy=iso=>{const[y,m,d]=P(iso);return`${p2(d)}/${p2(m)}/${y}`},dmy2=iso=>{const[y,m,d]=P(iso);return`${p2(d)}-${p2(m)}-${String(y).slice(2)}`};
+const dMon=iso=>{const[y,m,d]=P(iso);return`${d}-${MON[m-1]}-${y}`},dMon2=iso=>{const[y,m,d]=P(iso);return`${p2(d)}-${MON[m-1]}-${String(y).slice(2)}`},mdy=iso=>{const[y,m,d]=P(iso);return`${MONF[m-1]} ${d}, ${y}`};
+const N=['Aarav Mehta','Priya Sharma','Rohan Gupta','Ananya Iyer','Vikram Singh','Sneha Reddy','Arjun Nair','Kavya Menon','Rahul Verma','Meena Iyer','Siddharth Rao','Divya Pillai','Karan Malhotra','Neha Joshi','Ravi Kumar','Pooja Desai','Aditya Kulkarni','Ishita Bose','Manish Patel','Lakshmi Narayan','Farhan Sheikh','Tanvi Shah','Nikhil Bhat','Shreya Ghosh','Varun Kapoor','Anjali Das','Harish Chandra','Ritu Agarwal','Sameer Khan','Deepa Krishnan','Gaurav Saxena','Nandini Rao','Abhishek Jain','Swati Mishra','Imran Qureshi','Kriti Sinha','Prakash Hegde','Ayesha Siddiqui','Vivek Anand','Bhavna Thakur'];
+const mail=(n,d)=>n.toLowerCase().replace(/ /g,'.')+'@'+d;
+const ph=i=>'9'+String(((i+3)*123456789)%1000000000).padStart(9,'0');
+
+const DS=[
+{ind:'Retail',t:'Online orders',ctx:'Order lines exported from an online store, 1 to 20 March 2025.',
+ h:['Order ID','Order Date','Customer','Email','City','Product','Qty','Unit Price (₹)','Total (₹)','Status'],
+ gen(i){const PR=[['Wireless Earbuds',1299],['Smart Watch',2499],['Bluetooth Speaker',1799],['Power Bank 10000mAh',999],['USB-C Charger',699],['Laptop Backpack',1499]],C=['Bengaluru','Mumbai','Delhi','Chennai','Hyderabad','Pune','Kolkata'];
+  const p=PR[(i*5+1)%6],q=1+(i*7)%4,n=N[i];return['ORD-'+(1001+i),add('2025-03-01',i),n,mail(n,i%3?'gmail.com':'outlook.com'),C[(i*3)%7],p[0],q,p[1],q*p[1],i%7===3?'Returned':i>=16?'Processing':i>=13?'Shipped':'Delivered']},
+ E:[{t:'dup',rows:[5,6],note:'Row 8 repeats row 7 exactly, including the Order ID.',risk:'Revenue and units sold are overstated, and the customer may be charged or shipped twice.',fix:'Delete the repeated row and make Order ID a unique key.'},
+  {t:'typo',r:2,c:3,v:'rohan.gupta@gmial.com',note:'Email domain misspelt: "gmial.com" instead of "gmail.com".',risk:'Invoices and delivery updates bounce, so the customer gets no confirmation and support tickets rise.',fix:'Correct to gmail.com and validate email domains at checkout.'},
+  {t:'range',r:8,c:6,v:-2,also:[[8,8,r=>-2*r[7]]],note:'A quantity of -2 is impossible on a sales order (the total turns negative too).',risk:'Negative units understate sales and corrupt the stock count for that product.',fix:'Check the source; record a return as a return transaction, not as negative quantity.'},
+  {t:'calc',r:10,c:8,v:r=>r[8]-r[7],note:'Total does not equal Qty × Unit Price.',risk:'The customer is billed the wrong amount, and finance cannot reconcile revenue to order lines.',fix:'Calculate Total as Qty × Unit Price with a formula instead of typing it.'},
+  {t:'name',r:12,c:4,v:'Bangalore',note:'"Bangalore" while the rest of the column uses "Bengaluru".',risk:'Sales for one city are split across two names, so regional demand is understated in planning.',fix:'Map "Bangalore" to "Bengaluru" using a city master list.'},
+  {t:'datefmt',r:14,c:1,v:r=>dmy(r[1]),note:'Date written as DD/MM/YYYY; the column uses YYYY-MM-DD.',risk:'The order can be read as the wrong date or sorted out of sequence, distorting daily sales and delivery SLAs.',fix:'Convert to YYYY-MM-DD and capture dates with a date picker.'},
+  {t:'miss',r:15,c:2,v:'',note:'Customer name is blank.',risk:'The order cannot be tied to a customer, which weakens returns handling and repeat-purchase analysis.',fix:'Recover the name from the customer account via the email, and make the field mandatory.'},
+  {t:'dtype',r:17,c:6,v:r=>['one','two','three','four'][r[6]-1],note:'Quantity typed as a word instead of a number.',risk:'The quantity is skipped by sums, so units sold and stock movements are understated.',fix:'Replace the word with the number and restrict the column to whole numbers.'},
+  {t:'logic',r:18,c:1,v:'2027-01-15',note:'Order dated January 2027 in a March 2025 extract.',risk:'A future-dated order lands in the wrong reporting period, misstating monthly revenue.',fix:'Confirm the order date from the system log and block dates later than today.'},
+  {t:'unit',r:19,c:7,v:r=>r[7]*100,also:[[19,8]],note:'Unit price entered in paise (129,900) instead of rupees (1,299); the total still uses 1,299.',risk:'The line looks 100 times more valuable, inflating average selling price and margin reports.',fix:'Divide by 100 and fix the price feed that sent paise.'}]},
+{ind:'Banking',t:'Customer accounts',ctx:'Retail banking customer master with KYC status.',
+ h:['Customer ID','Full Name','Date of Birth','Phone','Email','Country','Account Type','Opened On','Balance (₹)','KYC Status'],
+ gen(i){const n=N[(i+11)%40];return['CUST-'+(2001+i),n,add('1965-01-10',i*577),'+91 '+ph(i),mail(n,['gmail.com','yahoo.com','outlook.com'][i%3]),i%6===4?'United States':'India',['Savings','Current','Salary'][i%3],add('2012-04-01',i*131),15000+(i*37813)%485000,i%5===2?'Pending':'Verified']},
+ E:[{t:'near',rows:[3,7],src:3,keep:[0,6,7,8,9],set:[[1,'Kumar R.'],[4,'r_kumar@yahoo.com']],note:'"Kumar R." (row 9) has the same date of birth and phone as "Ravi Kumar" (row 5): almost certainly one person with two profiles.',risk:'One person holds two customer profiles, so credit exposure, KYC and anti-money-laundering checks see only half the picture.',fix:'Match on date of birth, phone and PAN, then merge into one customer record.'},
+  {t:'numfmt',r:5,c:3,v:r=>'0'+r[3].slice(4),note:'Phone written as 0XXXXXXXXXX; the column uses +91 followed by 10 digits.',risk:'Phone matching and OTP delivery can fail, so fraud alerts may not reach the customer.',fix:'Store all phones in one format: +91 followed by 10 digits.'},
+  {t:'datefmt',r:9,c:2,v:r=>dmy(r[2]),note:'Date of birth written as DD/MM/YYYY; the column uses YYYY-MM-DD.',risk:'Day and month can be swapped, so age-based eligibility such as senior citizen rates is computed wrongly.',fix:'Convert to YYYY-MM-DD and capture dates with a date picker.'},
+  {t:'name',r:11,c:5,v:'U.S.',note:'"U.S." while other records use "United States".',risk:'Country filters miss this customer, so US tax (FATCA) reporting is incomplete.',fix:'Map "U.S." to "United States" using an ISO country list.'},
+  {t:'range',r:13,c:2,v:'1898-02-14',note:'A birth date in 1898 implies an age of 127.',risk:'An impossible age breaks eligibility rules and may hide a deceased or fictitious account holder.',fix:'Verify the date of birth against the ID document and correct it.'},
+  {t:'logic',r:15,c:7,v:'1984-06-01',note:'Account opened in 1984, before the customer was born.',risk:'An account opened before its holder was born points to an identity or entry error that auditors will flag.',fix:'Check the account opening form and correct whichever date is wrong.'},
+  {t:'miss',r:16,c:4,v:'',note:'Email is blank.',risk:'Statements and regulatory notices cannot be sent electronically to this customer.',fix:'Collect the email at the next interaction and make it mandatory for digital accounts.'},
+  {t:'typo',r:17,c:9,v:'Verfied',note:'"Verfied" is a misspelling of "Verified".',risk:'Reports filtering on "Verified" skip this customer, who may be blocked or chased for KYC unnecessarily.',fix:'Correct the spelling and use a drop-down for status values.'},
+  {t:'code',r:18,c:6,v:'SB',note:'"SB" is not one of the account types used (Savings, Current, Salary).',risk:'Interest and fee rules keyed to account type do not apply, so the customer may be credited or charged wrongly.',fix:'Map "SB" to "Savings" and restrict the field to the approved list.'},
+  {t:'dtype',r:19,c:8,v:r=>r[8].toLocaleString('en-IN')+' Cr',note:'Balance stored as text with "Cr" appended.',risk:'The balance is not summed, so total deposits and liquidity reports are understated.',fix:'Strip "Cr" and commas and store the balance as a number.'}]},
+{ind:'Healthcare',t:'Outpatient appointments',ctx:'Clinic appointment register, week of 7 April 2025.',
+ h:['Appointment ID','Patient ID','Patient Name','Age','Gender','Department','Doctor','Appointment Date','Weight (kg)','Fee (₹)'],
+ gen(i){const D=[['Cardiology','Dr. S. Rao',800],['Orthopaedics','Dr. A. Menon',700],['Paediatrics','Dr. K. Bhat',500],['Dermatology','Dr. N. Shah',600],['General Medicine','Dr. P. Das',400]],d=D[(i*3)%5],kid=d[0]==='Paediatrics';
+  return['APT-'+(3001+i),'P-'+(5100+i*17),N[(i+20)%40],kid?3+(i*5)%12:22+(i*13)%60,i%2?'F':'M',d[0],d[1],add('2025-04-07',Math.floor(i/3)),kid?Math.round(6+(3+(i*5)%12)*2.6):48+(i*7)%40,d[2]]},
+ E:[{t:'range',r:1,c:3,v:230,note:'An age of 230 is impossible.',risk:'Age-based clinical rules and dosing guidance cannot be applied safely.',fix:'Confirm the age or date of birth from the patient record and correct it.'},
+  {t:'unit',r:4,c:8,v:r=>r[8]*1000,note:'Weight entered in grams in a kilogram column.',risk:'Weight-based drug dosing calculated from this value would be dangerously wrong.',fix:'Convert grams to kilograms and add a plausible-range check on entry.'},
+  {t:'name',r:7,c:4,v:'Female',note:'"Female" while the column uses "F" and "M".',risk:'Gender-based screening and outreach lists undercount patients recorded as "Female".',fix:'Map "Female" to "F" and use a fixed drop-down.'},
+  {t:'typo',r:9,c:5,v:'Paediatrcs',note:'"Paediatrcs" is a misspelling of "Paediatrics".',risk:'The visit is missing from department workload and revenue reports.',fix:'Correct the spelling and pick departments from a list.'},
+  {t:'miss',r:11,c:2,v:'',note:'Patient name is blank.',risk:'The patient cannot be identified at check-in, raising the risk of notes being filed against the wrong person.',fix:'Retrieve the name from the patient master using the Patient ID, and make it mandatory.'},
+  {t:'dup',rows:[12,13],note:'Row 15 repeats row 14 exactly, including the Appointment ID.',risk:'A duplicate slot blocks the doctor\'s capacity and the patient may be billed twice.',fix:'Remove the repeated appointment and enforce unique Appointment IDs.'},
+  {t:'logic',r:14,c:3,v:54,also:[[14,5]],adj:[[14,8,68]],note:'A 54-year-old booked into Paediatrics.',risk:'An adult booked into Paediatrics is routed to the wrong specialist and the wrong fee schedule.',fix:'Confirm the department or the age, and correct whichever is wrong.'},
+  {t:'datefmt',r:15,c:7,v:r=>dMon2(r[7]),note:'Date written as DD-Mon-YY; the column uses YYYY-MM-DD.',risk:'The scheduler may place the visit on the wrong day, causing a missed appointment.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'dtype',r:16,c:9,v:'waived',note:'Fee recorded as the word "waived".',risk:'Waived fees are not counted or approved, so revenue leakage goes untracked.',fix:'Enter 0 in Fee and record the waiver and its approver in a separate column.'},
+  {t:'code',r:17,c:1,v:'P-0000',note:'P-0000 is a placeholder ID that matches no patient.',risk:'The visit is not linked to the patient\'s history, so allergies and past diagnoses are not visible to the doctor.',fix:'Look up the correct Patient ID and block placeholder IDs.'}]},
+{ind:'Manufacturing',t:'Production batches',ctx:'Batch log from three plants, April 2025.',
+ h:['Batch ID','Plant','Line','Product Code','Start Date','End Date','Units Planned','Units Produced','Defects','Defect Rate (%)'],
+ gen(i){const s=add('2025-04-01',i),pl=1000+((i*7)%5)*100,pr=pl-(i*13)%60,df=5+(i*11)%40;
+  return['B-'+(24001+i),['Pune','Chennai','Sanand'][i%3],'L'+(1+(i*3)%4),['PC-110','PC-220','PC-330'][(i*2)%3],s,add(s,1+i%3),pl,pr,df,+(df/pr*100).toFixed(1)]},
+ E:[{t:'logic',r:2,c:5,v:r=>add(r[4],-2),note:'End date is two days before the start date.',risk:'Negative cycle time corrupts capacity planning and lead-time estimates.',fix:'Correct the end date from the machine log.'},
+  {t:'range',r:4,c:8,v:r=>r[7]+250,also:[[4,9,r=>+((r[7]+250)/r[7]*100).toFixed(1)]],note:'More defects than units produced, giving a defect rate above 100%.',risk:'Quality KPIs show impossible scrap, triggering false escalations or masking real ones.',fix:'Reconcile the defect count with the inspection log.'},
+  {t:'calc',r:6,c:9,v:r=>+(r[9]/10).toFixed(1),note:'Defect rate does not equal Defects ÷ Units Produced × 100.',risk:'The line appears within quality tolerance when it is not, so a defect problem goes unnoticed.',fix:'Compute the rate with a formula: Defects ÷ Units Produced × 100.'},
+  {t:'name',r:9,c:1,v:'Pune Plant',note:'"Pune Plant" while the column uses "Pune".',risk:'Plant output is split across two names, understating Pune\'s production in management reports.',fix:'Map "Pune Plant" to "Pune" using a plant master.'},
+  {t:'code',r:10,c:3,v:'PC-999',note:'PC-999 is not a product code (only PC-110, PC-220, PC-330 exist).',risk:'Output cannot be mapped to a product, so finished-goods inventory and product costing are wrong.',fix:'Correct the code from the work order and validate against the product master.'},
+  {t:'miss',r:11,c:7,v:'',also:[[11,9,'']],note:'Units produced is blank, so the defect rate cannot be calculated either.',risk:'Production volume is understated, and yield and OEE cannot be calculated for this batch.',fix:'Fill from the MES counter or the shift report.'},
+  {t:'dup',rows:[13,14],note:'Row 16 repeats row 15 exactly, including the Batch ID.',risk:'Output and material consumption are double-counted, so cost per unit looks lower than it is.',fix:'Remove the repeated batch and enforce unique Batch IDs.'},
+  {t:'dtype',r:15,c:6,v:r=>(r[6]/1000).toFixed(1)+'k',note:'Units planned written as text with a "k" suffix.',risk:'Planned volume is left out of totals, making plan attainment look better than it is.',fix:'Replace the text with the full number.'},
+  {t:'datefmt',r:17,c:4,v:r=>dmy(r[4]),note:'Start date written as DD/MM/YYYY; the column uses YYYY-MM-DD.',risk:'The batch can be read as the wrong month, misplacing it in the monthly production report.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'typo',r:19,c:0,v:'B-2402O',note:'Letter "O" typed instead of zero: B-2402O should be B-24020.',risk:'Traceability breaks: a recall search for batch B-24020 will not find it.',fix:'Correct the character and validate IDs with a pattern check.'}]},
+{ind:'Logistics',t:'Freight shipments',ctx:'Road freight shipments dispatched in March 2025.',
+ h:['Shipment ID','Origin','Destination','Dispatch Date','Delivery Date','Weight (kg)','Distance (km)','Carrier','Freight Cost (₹)','Status'],
+ gen(i){const L=[['Mumbai','Delhi',1420],['Bengaluru','Chennai',350],['Pune','Hyderabad',560],['Delhi','Kolkata',1530],['Chennai','Kochi',690],['Ahmedabad','Mumbai',530],['Hyderabad','Bengaluru',570]],l=L[(i*3)%7],ds=add('2025-03-03',i),late=i%5===3,w=20+(i*37)%480;
+  return['SHP-'+(7001+i),l[0],l[1],ds,add(ds,1+Math.ceil(l[2]/600)+(late?2:0)),w,l[2],['Blue Dart','Delhivery','DTDC','Gati'][i%4],Math.round((l[2]*0.8+w*6)/10)*10,late?'Delivered Late':'Delivered']},
+ E:[{t:'unit',r:1,c:5,v:r=>r[5]*1000,note:'Weight entered in grams in a kilogram column.',risk:'Freight billing and truck load planning use a weight 1,000 times too high.',fix:'Convert grams to kilograms and add a range check on weight.'},
+  {t:'logic',r:3,c:4,v:r=>add(r[3],-1),note:'Delivered the day before it was dispatched.',risk:'Transit time becomes negative, distorting on-time delivery and carrier scorecards.',fix:'Correct the delivery date from the proof of delivery.'},
+  {t:'miss',r:5,c:6,v:'',note:'Distance is blank.',risk:'Cost per km and lane efficiency cannot be calculated, so the freight audit misses this lane.',fix:'Fill from the route master for this origin and destination.'},
+  {t:'name',r:8,c:7,v:'BlueDart',note:'"BlueDart" while the column uses "Blue Dart".',risk:'Carrier performance and spend are split across two names, weakening rate negotiations.',fix:'Map to "Blue Dart" using a carrier master list.'},
+  {t:'dup',rows:[10,11],note:'Row 13 repeats row 12 exactly, including the Shipment ID.',risk:'Freight cost is double-counted and the carrier may be paid twice.',fix:'Remove the repeat and enforce unique Shipment IDs.'},
+  {t:'datefmt',r:12,c:3,v:r=>mdy(r[3]),note:'Date written as "Month D, YYYY"; the column uses YYYY-MM-DD.',risk:'Date-based reports may misread or skip this dispatch, distorting daily volume.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'range',r:14,c:8,v:r=>-r[8],note:'Freight cost cannot be negative.',risk:'Negative freight cost understates logistics spend and may trigger a wrong credit to the carrier.',fix:'Check the invoice and record any credit note as a separate line.'},
+  {t:'code',r:15,c:9,v:'DLV',note:'"DLV" is not a status used in this sheet.',risk:'The shipment drops out of "Delivered" counts, understating delivery performance.',fix:'Map "DLV" to "Delivered" and use a status drop-down.'},
+  {t:'typo',r:17,c:2,v:'Hyderbad',note:'"Hyderbad" is a misspelling of "Hyderabad".',risk:'Lane analytics and rate cards keyed to Hyderabad miss this shipment.',fix:'Correct the spelling using a city master.'},
+  {t:'dtype',r:19,c:8,v:'TBD',note:'Freight cost recorded as "TBD".',risk:'Month-end freight accruals are understated because the cost is not a number.',fix:'Enter the estimated cost as a number and track estimate status in a separate column.'}]},
+{ind:'Human Resources',t:'Employee records',ctx:'Employee master for a mid-sized company.',
+ h:['Employee ID','Name','Email','Phone','Department','Join Date','Location','Monthly Salary (₹)','Manager ID','Status'],
+ gen(i){const n=N[(i+5)%40];return['E-'+(101+i),n,mail(n,'acme.in'),'+91 '+ph(i+40),['Human Resources','Finance','Sales','Engineering','Operations'][i%5],add('2016-06-01',i*173),['Bengaluru','Pune','Hyderabad','Gurugram'][(i*3)%4],45000+((i*7919)%12)*7500,i<3?(i===0?'E-102':'E-101'):['E-101','E-102','E-103'][i%3],i%6===5?'Resigned':'Active']},
+ E:[{t:'typo',r:4,c:2,v:'meena.iyer@amce.in',note:'Company domain misspelt: "amce.in" instead of "acme.in".',risk:'Payslips and policy updates sent to this address bounce, and the employee misses communications.',fix:'Correct the domain and pull emails from the directory instead of typing them.'},
+  {t:'name',r:5,c:4,v:'H.R. Dept.',note:'"H.R. Dept." while the column uses "Human Resources".',risk:'Headcount and cost reports split HR across two labels, understating the department.',fix:'Map to "Human Resources" using a department master.'},
+  {t:'numfmt',r:6,c:3,v:r=>'0'+r[3].slice(4),note:'Phone written as 0XXXXXXXXXX; the column uses +91 followed by 10 digits.',risk:'Duplicate detection and SMS alerts that rely on phone numbers miss this employee.',fix:'Standardise to +91 followed by 10 digits.'},
+  {t:'datefmt',r:8,c:5,v:r=>dmy2(r[5]),note:'Join date written as DD-MM-YY; the column uses YYYY-MM-DD.',risk:'Tenure, probation and gratuity eligibility can be calculated from the wrong date.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'dup',rows:[10,11],note:'Row 13 repeats row 12 exactly, including the Employee ID.',risk:'Headcount and payroll cost are overstated, and the salary could be paid twice.',fix:'Remove the repeated row; Employee ID must be unique.'},
+  {t:'unit',r:12,c:7,v:r=>r[7]*12,note:'Annual pay entered in the monthly salary column.',risk:'Payroll would pay twelve times the monthly salary, a major overpayment.',fix:'Divide by 12, or move the annual figure to a CTC column.'},
+  {t:'code',r:13,c:8,v:'E-999',note:'Manager E-999 does not exist in the employee list.',risk:'Approvals and reporting lines break because the manager does not exist.',fix:'Correct the Manager ID from the org chart and validate against employee IDs.'},
+  {t:'miss',r:15,c:9,v:'',note:'Status is blank.',risk:'The employee may be left out of active headcount, access reviews or exit processing.',fix:'Confirm status from HR records and make the field mandatory.'},
+  {t:'logic',r:18,c:5,v:'2027-02-01',note:'An active employee with a joining date in 2027.',risk:'An active employee with a future joining date inflates current headcount and may be paid early.',fix:'Correct the join date, or record the person as an offer rather than an active employee.'},
+  {t:'dtype',r:19,c:7,v:'85k',note:'Salary written as "85k" text.',risk:'Payroll totals skip this salary, understating staff cost.',fix:'Replace "85k" with 85000 as a number.'}]},
+{ind:'Insurance',t:'Motor claims',ctx:'Motor insurance claims register, Q1 2025.',
+ h:['Claim ID','Policy No','Policyholder','Vehicle Reg No','Incident Date','Claim Date','Claim Amount (₹)','Sum Insured (₹)','Region','Claim Status'],
+ gen(i){const st=['KA','MH','TN','DL','KL'][i%5],inc=add('2025-01-06',i*4),si=[350000,500000,650000,800000][i%4],LT=['AB','CD','EF','GH','JK','MN','PQ'];
+  return['CLM-'+(9001+i),'POL-'+(550100+i*37),N[(i+25)%40],`${st} ${p2(1+(i*7)%50)} ${LT[i%7]} ${1000+(i*379)%9000}`,inc,add(inc,2+i%5),Math.round(si*(0.05+((i*13)%40)/100)/100)*100,si,{KA:'South',TN:'South',KL:'South',MH:'West',DL:'North'}[st],['Approved','Under Review','Rejected','Approved'][i%4]]},
+ E:[{t:'logic',r:2,c:5,v:r=>add(r[4],-3),note:'Claim filed three days before the incident date.',risk:'A claim lodged before the incident is a classic fraud signal and will fail audit.',fix:'Verify both dates against the claim form and the survey report.'},
+  {t:'range',r:4,c:6,v:r=>Math.round(r[7]*1.4),note:'Claim amount is 140% of the sum insured.',risk:'Paying above the sum insured is an overpayment the policy does not cover.',fix:'Cap the payable amount at the sum insured and review the assessment.'},
+  {t:'near',rows:[6,9],src:6,keep:[0,5,9],note:'Row 11 is the same policy, vehicle and incident as row 8 under a new Claim ID.',risk:'The same incident could be paid twice, a direct financial loss and a fraud exposure.',fix:'Match on policy, vehicle and incident date; keep one claim and close the other.'},
+  {t:'miss',r:8,c:1,v:'',note:'Policy number is blank.',risk:'The claim cannot be validated against a policy, so coverage is unchecked.',fix:'Recover the policy number via the vehicle registration and make it mandatory.'},
+  {t:'numfmt',r:10,c:3,v:r=>r[3].replace(/ /g,''),note:'Registration written without spaces; the column uses "KA 01 AB 1234".',risk:'Matching against RTO and police records fails, so repeat-claim checks miss this vehicle.',fix:'Standardise registration numbers to one pattern.'},
+  {t:'name',r:11,c:8,v:'W',note:'"W" while the column uses "West".',risk:'Regional claim ratios are split, understating West region losses.',fix:'Map "W" to "West".'},
+  {t:'datefmt',r:13,c:4,v:r=>dmy(r[4]),note:'Incident date written as DD/MM/YYYY; the column uses YYYY-MM-DD.',risk:'Day and month may be swapped, putting the incident inside or outside cover by mistake.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'unit',r:15,c:6,v:r=>+(r[6]/100000).toFixed(1),note:'Claim amount entered in lakhs in a rupee column.',risk:'Claim reserves are understated by a factor of 100,000 for this claim.',fix:'Convert lakhs to rupees and enforce the rupee unit.'},
+  {t:'typo',r:16,c:9,v:'Aproved',note:'"Aproved" is a misspelling of "Approved".',risk:'Approved-claims reports and payment runs skip this claim, delaying settlement.',fix:'Correct the spelling and use a status drop-down.'},
+  {t:'code',r:18,c:1,v:'POL-12',note:'POL-12 does not follow the policy number pattern and matches no policy.',risk:'The claim links to no valid policy, so it may be paid without cover verification.',fix:'Look up the correct policy and validate against the policy register.'}]},
+{ind:'Telecom',t:'Mobile subscribers',ctx:'Subscriber snapshot from the billing system, March 2025.',
+ h:['Subscriber ID','Name','Mobile No','Circle','Plan','Activation Date','Monthly Data (GB)','Monthly Bill (₹)','Last Recharge','Churn Flag'],
+ gen(i){const PL=[['Prepaid 299',299],['Prepaid 599',599],['Postpaid 499',499],['Postpaid 999',999]],p=PL[(i*3)%4];
+  return['SUB-'+(40001+i),N[(i+30)%40],ph(i+80),['Karnataka','Kerala','Maharashtra','Tamil Nadu','Delhi'][i%5],p[0],add('2023-01-10',i*29),8+(i*7)%60,p[1],add('2025-03-01',(i*3)%25),i%7===2?'Yes':'No']},
+ E:[{t:'code',r:1,c:2,v:r=>r[2].slice(0,9),note:'Mobile number has 9 digits; Indian mobile numbers have 10.',risk:'Bills, OTPs and service messages cannot reach the subscriber; the number fails network validation.',fix:'Correct the number from the SIM activation record and enforce 10 digits.'},
+  {t:'unit',r:3,c:6,v:r=>r[6]*1024,note:'Data usage entered in MB in a GB column.',risk:'Usage looks 1,024 times higher, distorting plan recommendations and network capacity planning.',fix:'Convert MB to GB.'},
+  {t:'calc',r:5,c:7,v:r=>r[7]+400,note:'The bill does not match the plan price.',risk:'The subscriber is billed more than the plan price, risking complaints and regulatory penalties.',fix:'Recompute the bill from the plan tariff and investigate the billing rule.'},
+  {t:'name',r:6,c:3,v:'KL',note:'"KL" while the column uses full names such as "Kerala".',risk:'Circle-level subscriber and revenue counts split, understating Kerala.',fix:'Map "KL" to "Kerala".'},
+  {t:'range',r:8,c:5,v:'2024-02-30',note:'30 February does not exist.',risk:'An impossible date breaks tenure and loyalty calculations.',fix:'Confirm the activation date from the provisioning log.'},
+  {t:'logic',r:10,c:8,v:'2023-05-02',note:'Last recharge falls before the activation date.',risk:'A recharge before activation suggests a mis-linked account and corrupts revenue attribution.',fix:'Check the recharge log and correct the subscriber link or the date.'},
+  {t:'miss',r:12,c:9,v:'',note:'Churn flag is blank.',risk:'The subscriber is excluded from churn models and retention campaigns.',fix:'Derive the flag from activity data, or record "Unknown" explicitly.'},
+  {t:'dup',rows:[14,15],note:'Row 17 repeats row 16 exactly, including the Subscriber ID.',risk:'Subscriber base and revenue are overstated, and the customer may be billed twice.',fix:'Remove the repeat; Subscriber ID must be unique.'},
+  {t:'datefmt',r:17,c:5,v:r=>dMon(r[5]),note:'Activation date written as D-Mon-YYYY; the column uses YYYY-MM-DD.',risk:'Tenure-based offers may be calculated from a misread date.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'dtype',r:19,c:7,v:r=>`Rs. ${r[7]}/-`,note:'Bill written as text, "Rs. …/-".',risk:'The bill is skipped in revenue totals because it is text.',fix:'Store the amount as a number and keep the currency in the column header.'}]},
+{ind:'Hospitality',t:'Hotel bookings',ctx:'Reservations for a city hotel, May 2025.',
+ h:['Booking ID','Guest Name','Email','Check-in','Check-out','Nights','Room Type','Rate per Night (₹)','Total (₹)','Channel'],
+ gen(i){const G=['Ana Lopez','James Miller','Priya Nair','Chen Wei','Fatima Khan','Lukas Weber','Aditi Rao','Omar Haddad','Sofia Rossi','Rahul Menon','Emma Clarke','Kenji Sato','Meera Pillai','Daniel Kim','Hannah Becker','Arjun Shetty','Laura Martin','Yusuf Ali','Neha Kapoor','Tom Wilson'],
+  ci=add('2025-05-02',i),n=1+(i*5)%4,rt=['Standard','Deluxe','Standard','Suite','Deluxe'][i%5],rate={Standard:6500,Deluxe:9500,Suite:16000}[rt];
+  return['BK-'+(6001+i),G[i],mail(G[i],['gmail.com','outlook.com','yahoo.com'][i%3]),ci,add(ci,n),n,rt,rate,n*rate,['Direct','Booking.com','MakeMyTrip','Agoda'][i%4]]},
+ E:[{t:'typo',r:0,c:2,v:'ana.lopez@gmailcom',note:'Email is missing the dot in "gmail.com".',risk:'Booking confirmations bounce, so the guest may not show up or may dispute the booking.',fix:'Correct the address and validate emails at booking.'},
+  {t:'calc',r:2,c:5,v:r=>r[5]+2,note:'Nights does not equal Check-out minus Check-in.',risk:'Room availability and housekeeping plans assume the wrong length of stay.',fix:'Compute Nights as Check-out minus Check-in.'},
+  {t:'logic',r:4,c:4,v:r=>add(r[3],-2),also:[[4,5]],note:'Check-out is two days before check-in.',risk:'The stay cannot exist, so occupancy and revenue for those dates are misstated.',fix:'Confirm the dates with the guest or channel and correct them.'},
+  {t:'name',r:6,c:9,v:'MMT',note:'"MMT" while the column uses "MakeMyTrip".',risk:'Channel commission and performance reports split one channel across two names.',fix:'Map "MMT" to "MakeMyTrip".'},
+  {t:'miss',r:8,c:2,v:'',note:'Guest email is blank.',risk:'The hotel cannot contact the guest about arrival or payment issues.',fix:'Retrieve the email from the booking channel and make it mandatory.'},
+  {t:'unit',r:10,c:7,v:r=>Math.round(r[7]/84),also:[[10,8]],note:'Rate entered in US dollars in a rupee column; the total still uses rupees.',risk:'A rate entered in dollars makes the average daily rate look far lower, misguiding pricing decisions.',fix:'Convert to rupees and record the currency explicitly.'},
+  {t:'dup',rows:[12,13],note:'Row 15 repeats row 14 exactly, including the Booking ID.',risk:'The same room is held twice, causing lost sales or an overbooking.',fix:'Cancel the duplicate booking and enforce unique Booking IDs.'},
+  {t:'datefmt',r:15,c:3,v:r=>dmy(r[3]),note:'Check-in written as DD/MM/YYYY; the column uses YYYY-MM-DD.',risk:'The booking may appear on the wrong date, risking a no-room situation on arrival.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'code',r:17,c:6,v:'Presidential',note:'"Presidential" is not a room type this hotel sells (Standard, Deluxe, Suite).',risk:'A room type the hotel does not sell cannot be allocated or priced.',fix:'Confirm the booked room type and restrict entries to the room list.'},
+  {t:'dtype',r:19,c:8,v:'pending',note:'Total recorded as the word "pending".',risk:'Revenue for this booking is missing from daily and monthly reports.',fix:'Enter the total as a number (nights × rate).'}]},
+{ind:'IT Services',t:'Sprint timesheets',ctx:'Weekly timesheets for a delivery team across sprints S14 and S15.',
+ h:['Entry ID','Employee','Project Code','Sprint','Week Start','Hours Logged','Billable','Bill Rate ($/hr)','Billed Amount ($)','Task Status'],
+ gen(i){const e=i%5,w=Math.floor(i/5),pj=['PRJ-ALPHA','PRJ-BETA','PRJ-GAMMA'][e%3],b=pj!=='PRJ-GAMMA',h=32+(i*7)%9,rate=[55,45,50,45,60][e];
+  return['TS-'+(801+i),['Priya Sharma','Rohan Gupta','Kavya Menon','Arjun Nair','Sneha Reddy'][e],pj,'S'+(14+Math.floor(w/2)),add('2025-03-03',7*w),h,b?'Yes':'No',rate,b?h*rate:0,['Done','In Progress','Done','Blocked','Done'][(i*3)%5]]},
+ E:[{t:'range',r:1,c:5,v:180,also:[[1,8,r=>180*r[7]]],note:'180 hours in one week exceeds the 168 hours a week has.',risk:'The client is overbilled for impossible hours, a contractual and reputational risk.',fix:'Check the source timesheet and cap weekly hours at a realistic limit.'},
+  {t:'miss',r:3,c:5,v:'',also:[[3,8,'']],note:'Hours are blank, so nothing is billed for the week.',risk:'Sprint effort is underreported and billable work goes uninvoiced, causing revenue leakage.',fix:'Ask the employee to complete the timesheet before the billing run.'},
+  {t:'dup',rows:[5,6],note:'Row 8 repeats row 7 exactly, including the Entry ID.',risk:'The client is billed twice for the same week, overstating revenue.',fix:'Remove the repeated entry: one entry per employee per week.'},
+  {t:'calc',r:8,c:8,v:r=>r[5]*(r[7]-10),note:'Billed amount does not equal Hours × Bill Rate.',risk:'The invoice does not match hours × rate, leading to disputes and delayed payment.',fix:'Compute Billed Amount by formula, not by hand.'},
+  {t:'code',r:9,c:2,v:'PRJ-OMEGA',note:'PRJ-OMEGA is not one of the team\'s projects.',risk:'Hours are booked to a project that does not exist, so project cost and margin are misstated.',fix:'Correct the project code from the allocation plan.'},
+  {t:'datefmt',r:11,c:4,v:r=>dmy2(r[4]),note:'Week start written as DD-MM-YY; the column uses YYYY-MM-DD.',risk:'The entry may fall into the wrong week or sprint in utilisation reports.',fix:'Convert to YYYY-MM-DD.'},
+  {t:'name',r:13,c:6,v:'Y',note:'"Y" while the column uses "Yes" and "No".',risk:'Billable filters skip this entry, so billable utilisation is understated.',fix:'Map "Y" to "Yes".'},
+  {t:'unit',r:14,c:7,v:r=>r[7]*84,also:[[14,8]],note:'Bill rate entered in rupees in a dollar column; the billed amount still uses dollars.',risk:'A rupee rate in a dollar column would inflate the invoice about 84 times.',fix:'Convert to USD and fix the rate-card lookup.'},
+  {t:'typo',r:15,c:1,v:'Priya Shrama',note:'"Priya Shrama" is a misspelling of "Priya Sharma".',risk:'Utilisation for one person is split across two names, hiding over- or under-allocation.',fix:'Correct the spelling and pick employees from a list.'},
+  {t:'dtype',r:18,c:5,v:'8h x 5',adj:[[18,8,r=>40*r[7]]],note:'Hours written as the text "8h x 5".',risk:'Hours are not summed, so sprint velocity and capacity reports are wrong.',fix:'Enter 40 as a number.'}]}];
+
+/* build a dataset: base rows, then planted issues */
+function build(ds){const R=Array.from({length:20},(x,i)=>ds.gen(i));const val=(v,r)=>typeof v==='function'?v(r):v;
+ for(const e of ds.E){if(e.t==='dup')R[e.rows[1]]=R[e.rows[0]].slice();
+  if(e.t==='near'){const b=e.rows[1];R[b]=R[e.src].map((x,c)=>e.keep.includes(c)?R[b][c]:x);for(const[c,v]of e.set||[])R[b][c]=v}}
+ for(const e of ds.E){if(e.c==null)continue;const base=R[e.r].slice();R[e.r][e.c]=val(e.v,base);for(const[r,c,v]of e.also||[])if(v!==undefined)R[r][c]=val(v,base);for(const[r,c,v]of e.adj||[])R[r][c]=val(v,base)}
+ return R}
+const L=c=>String.fromCharCode(65+c),ref=(r,c)=>L(c)+(r+2);
+const hash=s=>{let h=2166136261;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
+const shuffle=(a,seed)=>{a=a.slice();let s=seed||1;for(let i=a.length-1;i>0;i--){s=Math.imul(s^s>>>15,2246822507)+12345>>>0;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEYS=Object.keys(CONF);
+
+const MIN=6;let LAST=null,D=null,R=null,flags=new Map(),risks=new Map(),stage=0,sel=null;
+const issueAt=(r,c)=>D.E.findIndex(e=>(e.rows&&e.rows.includes(r))||(e.r===r&&e.c===c)||(e.also||[]).some(a=>a[0]===r&&a[1]===c));
+const found=()=>{const s=new Set();for(const[k]of flags){const[r,c]=k.split(',').map(Number),i=issueAt(r,c);if(i>=0)s.add(i)}return s};
+const lastFlagFor=i=>{let ans=null,cell=null;for(const[k,v]of flags){const[r,c]=k.split(',').map(Number);if(issueAt(r,c)===i){ans=v;cell=[r,c]}}return{ans,cell}};
+function optsFor(r,c){const i=issueAt(r,c),seed=hash(D.t+r+','+c);if(i>=0){const t=D.E[i].t;return shuffle([t,...CONF[t]],seed)}
+ return shuffle(KEYS,seed).slice(0,4)}
+
+function setStage(s){stage=s;for(let k=0;k<4;k++)$('#v'+k).hidden=k!==s;
+ $('#stages').innerHTML=['Choose industry','Find the issues','Business risk','Feedback'].map((x,i)=>`<div class="${i===s?'on':''}"><span>${i+1}</span>${x}</div>`).join('');scrollTo({top:0,behavior:'auto'});fitSheet()}
+/* size sheet rows so all 21 rows fit in the window below the toolbar */
+function fitSheet(){if(stage!==1)return;const sh=$('#sh');const top=sh.getBoundingClientRect().top+scrollY,avail=innerHeight-top-12,hasX=sh.scrollWidth>sh.clientWidth;
+ const rh=Math.max(20,Math.min(32,Math.floor((avail-(hasX?12:0))/22)-1));document.documentElement.style.setProperty('--rh',rh+'px');
+ sh.style.maxHeight=Math.max(320,avail)+'px'}
+addEventListener('resize',fitSheet);document.fonts&&document.fonts.ready.then(fitSheet);
+function ticker(){const n=D?found().size:0;$('#tk').innerHTML=`${n}<span> / 10</span>`;$('#segs').innerHTML=Array.from({length:10},(x,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+ if(D){$('#fl').textContent=`${n} of 10 found · ${flags.size} cell${flags.size===1?'':'s'} flagged`;const sb=$('#sub');sb.disabled=n<MIN;sb.textContent=n<MIN?`Find ${MIN-n} more to submit`:'Submit and assess risks'}}
+const isNum=v=>typeof v==='number';
+const disp=v=>isNum(v)?v.toLocaleString('en-IN'):String(v);
+function sheet(mark){const head=`<thead><tr><th class="rn"></th>${D.h.map((x,c)=>`<th>${L(c)}</th>`).join('')}</tr></thead>`;
+ const hdr=`<tr class="hdr"><th class="rn">1</th>${D.h.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`;
+ const body=R.map((row,r)=>`<tr><th class="rn">${r+2}</th>${row.map((v,c)=>{const k=r+','+c;let cl='c'+(isNum(v)?' num':'')+(v===''?' blank':'');
+  if(mark){cl+=' '+(mark(r,c)||'')}else if(flags.has(k))cl+=' flag';
+  return`<td class="${cl}" data-r="${r}" data-c="${c}" tabindex="${mark?-1:0}">${esc(disp(v))}</td>`}).join('')}</tr>`).join('');
+ return`<table>${head}<tbody>${hdr}${body}</tbody></table>`}
+function renderSheet(){$('#sh').innerHTML=sheet();ticker()}
+
+function start(i){D=DS[i];R=build(D);flags=new Map();risks=new Map();$('#t1').textContent=`${D.ind}: ${D.t}`;$('#c1').textContent=D.ctx;renderSheet();setStage(1)}
+$('#inds').innerHTML=DS.map((d,i)=>`<button class="card" data-i="${i}"><span class="tag">${esc(d.ind)}</span><h3><span>${esc(d.t).replace(' ','<br>')}</span></h3><span class="m">${esc(d.ctx)}</span><span class="cols">${d.h.map(esc).join(' · ')}</span></button>`).join('');
+$('#inds').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)start(+b.dataset.i)});
+$('#back0').onclick=()=>{closePop();D=null;ticker();setStage(0)};
+
+/* popover */
+const pop=$('#pop');
+function openPop(td){const r=+td.dataset.r,c=+td.dataset.c,k=r+','+c,cur=flags.get(k);sel=td;document.querySelectorAll('td.sel').forEach(x=>x.classList.remove('sel'));td.classList.add('sel');
+ const v=R[r][c];pop.innerHTML=`<h3>What is wrong with ${ref(r,c)}?</h3><div class="muted small">${esc(D.h[c])}</div><span class="v">${v===''?'(blank)':esc(disp(v))}</span>
+ ${optsFor(r,c).map(t=>`<button class="opt ${cur===t?'on':''}" data-t="${t}">${esc(T[t])}</button>`).join('')}
+ <div class="row" style="justify-content:space-between;margin-top:4px">${cur?'<button class="link" data-x="rm">Remove flag</button>':'<span></span>'}<button class="link" data-x="close">Close</button></div>`;
+ pop.hidden=false;place();pop.querySelector('.opt').focus({preventScroll:true})}
+function place(){if(!sel||pop.hidden)return;const b=sel.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+ let left=Math.min(innerWidth-pw-12,Math.max(12,b.left)),top=b.bottom+8;if(top+ph>innerHeight-12)top=Math.max(12,b.top-ph-8);
+ pop.style.left=left+'px';pop.style.top=top+'px'}
+function closePop(){pop.hidden=true;if(sel){sel.classList.remove('sel');sel.focus({preventScroll:true})}sel=null}
+pop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;const k=sel.dataset.r+','+sel.dataset.c;
+ if(b.dataset.t){flags.set(k,b.dataset.t);sel.classList.add('flag')}else if(b.dataset.x==='rm'){flags.delete(k);sel.classList.remove('flag')}
+ ticker();closePop()});
+$('#sh').addEventListener('click',e=>{const td=e.target.closest('td.c');if(td)openPop(td)});
+$('#sh').addEventListener('keydown',e=>{const td=e.target.closest('td.c');if(td&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(td)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)closePop()});
+document.addEventListener('mousedown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('td.c'))closePop()});
+$('#sh').addEventListener('scroll',place);addEventListener('scroll',place,{passive:true});addEventListener('resize',place);
+
+/* risk round */
+function riskOpts(i){const others=D.E.map((e,j)=>j).filter(j=>j!==i);const pick=shuffle(others,hash(D.t+'r'+i)).slice(0,3);return shuffle([i,...pick],hash(D.t+'o'+i))}
+$('#sub').onclick=()=>{closePop();if(found().size<MIN)return;const f=[...found()].sort((a,b)=>a-b);
+ $('#rks').innerHTML=f.map(i=>{const e=D.E[i],{ans,cell}=lastFlagFor(i);const[r,c]=cell;
+  return`<div class="rk" data-i="${i}"><div class="hd"><span class="ref">${ref(r,c)}</span><b>${esc(D.h[c])}: ${esc(R[r][c]===''?'(blank)':disp(R[r][c]))}</b><span class="muted small">You called it: ${esc(T[ans])}</span></div>
+  <div class="opts">${riskOpts(i).map(j=>`<button class="opt" data-j="${j}">${esc(D.E[j].risk)}</button>`).join('')}</div></div>`}).join('');
+ risks=new Map();answered();setStage(2)};
+$('#rks').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const card=b.closest('.rk');risks.set(+card.dataset.i,+b.dataset.j);card.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));answered()});
+function answered(){const n=found().size,left=n-risks.size,b=$('#sub2');$('#ans').textContent=`${risks.size} of ${n} answered`;b.disabled=left>0;b.textContent=left>0?`Choose ${left} more risk${left===1?'':'s'} to see feedback`:'See feedback'}
+$('#sub2').onclick=()=>{if(risks.size>=found().size)feedback()};
+
+/* feedback */
+function feedback(){const f=found();let named=0,risked=0;const falseCells=[];
+ for(const[k,v]of flags){const[r,c]=k.split(',').map(Number);if(issueAt(r,c)<0)falseCells.push([r,c,v])}
+ const items=D.E.map((e,i)=>{const got=f.has(i),{ans}=got?lastFlagFor(i):{ans:null},nOk=got&&ans===e.t,rk=risks.get(i),rOk=got&&rk===i;if(nOk)named++;if(rOk)risked++;
+  const r=e.rows?e.rows[1]:e.r,c=e.rows?0:e.c,where=e.rows?`Rows ${e.rows[0]+2} and ${e.rows[1]+2}`:ref(r,c);
+  return`<div class="fb ${got?'got':'miss'}"><div class="row" style="gap:10px"><span class="ref">${where}</span><h3>${esc(T[e.t])}</h3>${got?'<span class="ok">Found</span>':'<span class="no">Missed</span>'}</div>
+  <p>${esc(e.note)}</p>
+  ${got?`<p><span class="k">Your diagnosis:</span> ${esc(T[ans])} ${nOk?'<span class="ok">correct</span>':'<span class="no">not quite</span>'}</p>`:''}
+  <p><span class="k">Business risk:</span> ${esc(e.risk)} ${got?(rk==null?'<span class="no">not answered</span>':rOk?'<span class="ok">you matched it</span>':`<span class="no">you chose:</span> <span class="muted">${esc(D.E[rk].risk)}</span>`):''}</p>
+  <p><span class="k">Fix:</span> ${esc(e.fix)}</p></div>`}).join('');
+ LAST={f,named,risked,falseCells:falseCells.length,items:D.E.map((e,i)=>{const g=f.has(i),a=g?lastFlagFor(i).ans:null;return{where:e.rows?`Rows ${e.rows[0]+2}-${e.rows[1]+2}`:ref(e.r,e.c),t:e.t,got:g,nOk:g&&a===e.t,rOk:g&&risks.get(i)===i}})};
+ const mark=(r,c)=>{const k=r+','+c,i=issueAt(r,c);if(i>=0)return f.has(i)?'r-hit':'r-miss';if(flags.has(k))return'r-false';return''};
+ $('#v3').innerHTML=`<h2>Feedback: ${esc(D.ind)}, ${esc(D.t)}</h2>
+ <div class="stats"><div class="stat hi"><b>${f.size} / 10</b><span>issues found</span></div><div class="stat"><b>${named} / 10</b><span>issues named correctly</span></div><div class="stat"><b>${risked} / 10</b><span>business risks matched</span></div><div class="stat"><b>${falseCells.length}</b><span>false alarms (clean cells flagged)</span></div></div>
+ <div class="row"><button class="btn pri" id="cpy">Copy result as image</button><button class="btn" id="dlp">Download PNG</button><button class="btn" id="again">Try this sheet again</button><button class="btn" id="other">Choose another industry</button></div>
+ <h3 style="margin:24px 0 4px">The sheet, marked</h3><div class="legend"><span><i style="background:var(--hit)"></i>Issue you found</span><span><i style="background:var(--miss)"></i>Issue you missed</span><span><i style="background:var(--falsec)"></i>Clean cell you flagged</span></div>
+ <div class="sheet">${sheet(mark)}</div>
+ <h3 style="margin:24px 0 10px">All ten issues, with risks and fixes</h3><div class="cards">${items}</div>
+ ${falseCells.length?`<h3 style="margin:24px 0 10px">False alarms</h3><div class="note">${falseCells.map(([r,c,v])=>`${ref(r,c)} (${esc(D.h[c])}: ${esc(disp(R[r][c]))}) is consistent with the rest of its column; you flagged it as ${esc(T[v])}.`).join('<br>')}</div>`:''}`;
+ LAST.mark=mark;setStage(3);$('#cpy').onclick=copyImg;$('#dlp').onclick=()=>savePng();$('#again').onclick=()=>start(DS.indexOf(D));$('#other').onclick=()=>{D=null;ticker();setStage(0)}}
+
+setStage(0);ticker();
+/* snapshot */
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3000)};
+let DL=null;(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
+function snapshot(){const S=LAST,W=1600,pad=40,c=document.createElement('canvas'),x=c.getContext('2d');
+ const F='"Inter Tight", "Segoe UI", Arial, sans-serif',H='"Inter Tight", "Segoe UI", Arial, sans-serif';
+ x.font=`14px ${F}`;const rn=36,avail=W-2*pad-rn;
+ let cw=D.h.map((h,ci)=>Math.min(260,Math.max(x.measureText(h).width+(ci?0:4),...R.map(r=>x.measureText(disp(r[ci])).width))+18));
+ const tot=cw.reduce((a,b)=>a+b,0);cw=cw.map(w=>w*avail/tot);
+ const rh=26,sheetY=300,sheetH=rh*21,listY=sheetY+sheetH+70,Hh=listY+5*34+60;
+ c.width=W;c.height=Hh;x.fillStyle='#ffffff';x.fillRect(0,0,W,Hh);
+ x.fillStyle='#760000';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='44px Anton, Impact, sans-serif';x.fillText('MESSY DATA CHALLENGE',pad,58);
+ x.font=`500 20px ${H}`;x.fillStyle='#eee3d1';x.fillText(`${D.ind}: ${D.t}`,pad,94);
+ const today=new Date();x.textAlign='right';x.fillText(today.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),W-pad,94);x.textAlign='left';
+ const st=[[`${S.f.size} / 10`,'issues found'],[`${S.named} / 10`,'issues named correctly'],[`${S.risked} / 10`,'business risks matched'],[String(S.falseCells),'false alarms']],bw=(W-2*pad-48)/4;
+ st.forEach(([v,l],i)=>{const bx=pad+i*(bw+16);x.fillStyle='#f6efe2';x.strokeStyle='#d6c4ab';x.beginPath();x.roundRect(bx,150,bw,96,12);x.fill();x.stroke();
+  x.fillStyle=i?'#1c0000':'#ce1f1a';x.font='46px Anton, Impact, sans-serif';x.fillText(v,bx+18,198);x.fillStyle='#56645d';x.font=`15px ${H}`;x.fillText(l,bx+18,228)});
+ x.font=`600 15px ${H}`;x.fillStyle='#14201b';x.fillText('The sheet, marked',pad,sheetY-14);
+ const lg=[['#cfe6d6','Issue found'],['#f9c4b4','Issue missed'],['#e4dccf','Clean cell flagged']];let lx=pad+170;
+ x.font=`14px ${H}`;lg.forEach(([col,t])=>{x.fillStyle=col;x.fillRect(lx,sheetY-27,14,14);x.strokeStyle='#c9d1cc';x.strokeRect(lx,sheetY-27,14,14);x.fillStyle='#56645d';x.fillText(t,lx+20,sheetY-15);lx+=x.measureText(t).width+50});
+ const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+ for(let r=-1;r<20;r++){const y=sheetY+(r+1)*rh;x.fillStyle='#ece0cc';x.fillRect(pad,y,rn,rh);x.fillStyle='#56645d';x.font=`13px ${F}`;x.textAlign='center';x.fillText(String(r+2),pad+rn/2,y+17);x.textAlign='left';
+  let cx=pad+rn;for(let ci=0;ci<10;ci++){const w=cw[ci],m=r<0?'':S.mark(r,ci),v=r<0?D.h[ci]:R[r][ci];
+   x.fillStyle=r<0?'#f3e2c9':m==='r-hit'?'#cfe6d6':m==='r-miss'?'#f9c4b4':m==='r-false'?'#e4dccf':'#ffffff';x.fillRect(cx,y,w,rh);
+   x.strokeStyle='#e2d5c0';x.strokeRect(cx+.5,y+.5,w,rh);x.font=`${r<0?'700 ':''}14px ${F}`;x.fillStyle=m==='r-false'?'#7b8a82':'#14201b';
+   const t=fit(r<0?v:disp(v),w-12);if(r>=0&&isNum(v)){x.textAlign='right';x.fillText(t,cx+w-6,y+18);x.textAlign='left'}else x.fillText(t,cx+6,y+18);cx+=w}}
+ x.font=`600 15px ${H}`;x.fillStyle='#14201b';x.fillText('All ten issues',pad,listY-16);
+ const colW=(W-2*pad-30)/2;S.items.forEach((it,i)=>{const lx=pad+(i<5?0:colW+30),ly=listY+(i%5)*34;
+  x.fillStyle=it.got?'#0f7a45':'#c4262e';x.font=`700 15px ${H}`;x.fillText(it.got?'Found':'Missed',lx,ly+16);
+  x.fillStyle='#760000';x.font=`700 14px ${H}`;x.fillText(it.where,lx+70,ly+16);
+  x.fillStyle='#14201b';x.font=`15px ${H}`;const tail=it.got?`  ·  named ${it.nOk?'✓':'✗'}  ·  risk ${it.rOk?'✓':'✗'}`:'';
+  x.fillText(fit(T[it.t]+tail,colW-170),lx+170,ly+16)});
+ x.fillStyle='#8a978f';x.font=`13px ${H}`;x.fillText('Sample data invented for a classroom exercise.',pad,Hh-24);
+ return c}
+const pngBlob=()=>new Promise(res=>snapshot().toBlob(res,'image/png'));
+const fname=()=>`messy-data-${D.ind.toLowerCase().replace(/[^a-z]+/g,'-')}-result.png`;
+async function savePng(blob){blob=blob||await pngBlob();if(DL){try{await DL.save({filename:fname(),data:blob});return}catch(e){}}const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function showModal(blob){const u=URL.createObjectURL(blob);$('#mimg').src=u;$('#modal').hidden=false;$('#mdl').onclick=()=>savePng(blob);$('#mdl').hidden=false;$('#mcl').focus()}
+$('#mcl').onclick=()=>$('#modal').hidden=true;
+async function copyImg(){const p=pngBlob();
+ try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Result copied as an image. Paste it anywhere.');return}catch(e){}
+ showModal(await p)}
+}
+</script>
+
+</body>
+</html>
