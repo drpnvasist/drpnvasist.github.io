@@ -390,7 +390,9 @@ function optsFor(r,c){const i=issueAt(r,c),seed=hash(D.t+r+','+c);if(i>=0){const
  return shuffle(KEYS,seed).slice(0,4)}
 
 function setStage(s){stage=s;for(let k=0;k<4;k++)$('#v'+k).hidden=k!==s;
- $('#stages').innerHTML=['Choose industry','Find the issues','Business risk','Feedback'].map((x,i)=>`<div class="${i===s?'on':''}"><span>${i+1}</span>${x}</div>`).join('');scrollTo({top:0,behavior:'auto'});fitSheet()}
+ $('#stages').innerHTML=['Choose industry','Find the issues','Business risk','Feedback'].map((x,i)=>`<div class="${i===s?'on':''}"><span>${i+1}</span>${x}</div>`).join('');
+ const sb=$('#stages'),on=sb.querySelector('.on');sb.scrollLeft=on?Math.max(0,on.offsetLeft-sb.offsetLeft-8):0;
+ scrollTo({top:0,behavior:'auto'});fitSheet()}
 /* size sheet rows so all 21 rows fit in the window below the toolbar */
 function fitSheet(){if(stage!==1)return;const sh=$('#sh');const top=sh.getBoundingClientRect().top+scrollY,avail=innerHeight-top-12,hasX=sh.scrollWidth>sh.clientWidth;
  const rh=Math.max(20,Math.min(32,Math.floor((avail-(hasX?12:0))/22)-1));document.documentElement.style.setProperty('--rh',rh+'px');
@@ -481,29 +483,31 @@ function snapshot(){const S=LAST,W=1600,pad=40,c=document.createElement('canvas'
  const today=new Date();x.textAlign='right';x.fillText(today.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),W-pad,94);x.textAlign='left';
  const st=[[`${S.f.size} / 10`,'issues found'],[`${S.named} / 10`,'issues named correctly'],[`${S.risked} / 10`,'business risks matched'],[String(S.falseCells),'false alarms']],bw=(W-2*pad-48)/4;
  st.forEach(([v,l],i)=>{const bx=pad+i*(bw+16);x.fillStyle='#f6efe2';x.strokeStyle='#d6c4ab';x.beginPath();x.roundRect(bx,150,bw,96,12);x.fill();x.stroke();
-  x.fillStyle=i?'#1c0000':'#ce1f1a';x.font='46px Anton, Impact, sans-serif';x.fillText(v,bx+18,198);x.fillStyle='#56645d';x.font=`15px ${H}`;x.fillText(l,bx+18,228)});
- x.font=`600 15px ${H}`;x.fillStyle='#14201b';x.fillText('The sheet, marked',pad,sheetY-14);
+  x.fillStyle=i?'#1c0000':'#ce1f1a';x.font='46px Anton, Impact, sans-serif';x.fillText(v,bx+18,198);x.fillStyle='#6a3a2a';x.font=`15px ${H}`;x.fillText(l,bx+18,228)});
+ x.font=`600 15px ${H}`;x.fillStyle='#1c0000';x.fillText('The sheet, marked',pad,sheetY-14);
  const lg=[['#cfe6d6','Issue found'],['#f9c4b4','Issue missed'],['#e4dccf','Clean cell flagged']];let lx=pad+170;
- x.font=`14px ${H}`;lg.forEach(([col,t])=>{x.fillStyle=col;x.fillRect(lx,sheetY-27,14,14);x.strokeStyle='#c9d1cc';x.strokeRect(lx,sheetY-27,14,14);x.fillStyle='#56645d';x.fillText(t,lx+20,sheetY-15);lx+=x.measureText(t).width+50});
+ x.font=`14px ${H}`;lg.forEach(([col,t])=>{x.fillStyle=col;x.fillRect(lx,sheetY-27,14,14);x.strokeStyle='#d6c4ab';x.strokeRect(lx,sheetY-27,14,14);x.fillStyle='#6a3a2a';x.fillText(t,lx+20,sheetY-15);lx+=x.measureText(t).width+50});
  const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
- for(let r=-1;r<20;r++){const y=sheetY+(r+1)*rh;x.fillStyle='#ece0cc';x.fillRect(pad,y,rn,rh);x.fillStyle='#56645d';x.font=`13px ${F}`;x.textAlign='center';x.fillText(String(r+2),pad+rn/2,y+17);x.textAlign='left';
+ for(let r=-1;r<20;r++){const y=sheetY+(r+1)*rh;x.fillStyle='#ece0cc';x.fillRect(pad,y,rn,rh);x.fillStyle='#6a3a2a';x.font=`13px ${F}`;x.textAlign='center';x.fillText(String(r+2),pad+rn/2,y+17);x.textAlign='left';
   let cx=pad+rn;for(let ci=0;ci<10;ci++){const w=cw[ci],m=r<0?'':S.mark(r,ci),v=r<0?D.h[ci]:R[r][ci];
    x.fillStyle=r<0?'#f3e2c9':m==='r-hit'?'#cfe6d6':m==='r-miss'?'#f9c4b4':m==='r-false'?'#e4dccf':'#ffffff';x.fillRect(cx,y,w,rh);
-   x.strokeStyle='#e2d5c0';x.strokeRect(cx+.5,y+.5,w,rh);x.font=`${r<0?'700 ':''}14px ${F}`;x.fillStyle=m==='r-false'?'#7b8a82':'#14201b';
+   x.strokeStyle='#e2d5c0';x.strokeRect(cx+.5,y+.5,w,rh);x.font=`${r<0?'700 ':''}14px ${F}`;x.fillStyle=m==='r-false'?'#7a6658':'#1c0000';
    const t=fit(r<0?v:disp(v),w-12);if(r>=0&&isNum(v)){x.textAlign='right';x.fillText(t,cx+w-6,y+18);x.textAlign='left'}else x.fillText(t,cx+6,y+18);cx+=w}}
- x.font=`600 15px ${H}`;x.fillStyle='#14201b';x.fillText('All ten issues',pad,listY-16);
+ x.font=`600 15px ${H}`;x.fillStyle='#1c0000';x.fillText('All ten issues',pad,listY-16);
  const colW=(W-2*pad-30)/2;S.items.forEach((it,i)=>{const lx=pad+(i<5?0:colW+30),ly=listY+(i%5)*34;
   x.fillStyle=it.got?'#0f7a45':'#c4262e';x.font=`700 15px ${H}`;x.fillText(it.got?'Found':'Missed',lx,ly+16);
   x.fillStyle='#760000';x.font=`700 14px ${H}`;x.fillText(it.where,lx+70,ly+16);
-  x.fillStyle='#14201b';x.font=`15px ${H}`;const tail=it.got?`  ·  named ${it.nOk?'✓':'✗'}  ·  risk ${it.rOk?'✓':'✗'}`:'';
+  x.fillStyle='#1c0000';x.font=`15px ${H}`;const tail=it.got?`  ·  named ${it.nOk?'✓':'✗'}  ·  risk ${it.rOk?'✓':'✗'}`:'';
   x.fillText(fit(T[it.t]+tail,colW-170),lx+170,ly+16)});
- x.fillStyle='#8a978f';x.font=`13px ${H}`;x.fillText('Sample data invented for a classroom exercise.',pad,Hh-24);
+ x.fillStyle='#8a6a5a';x.font=`13px ${H}`;x.fillText('Sample data invented for a classroom exercise.',pad,Hh-24);
  return c}
 const pngBlob=()=>new Promise(res=>snapshot().toBlob(res,'image/png'));
 const fname=()=>`messy-data-${D.ind.toLowerCase().replace(/[^a-z]+/g,'-')}-result.png`;
 async function savePng(blob){blob=blob||await pngBlob();if(DL){try{await DL.save({filename:fname(),data:blob});return}catch(e){}}const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function showModal(blob){const u=URL.createObjectURL(blob);$('#mimg').src=u;$('#modal').hidden=false;$('#mdl').onclick=()=>savePng(blob);$('#mdl').hidden=false;$('#mcl').focus()}
-$('#mcl').onclick=()=>$('#modal').hidden=true;
+const closeModal=()=>{const m=$('#modal');if(m.hidden)return;m.hidden=true;const s=$('#mimg').src;if(s.startsWith('blob:'))URL.revokeObjectURL(s);const b=$('#cpy');if(b)b.focus({preventScroll:true})};
+$('#mcl').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 async function copyImg(){const p=pngBlob();
  try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Result copied as an image. Paste it anywhere.');return}catch(e){}
  showModal(await p)}
@@ -549,7 +553,7 @@ async function copyImg(){const p=pngBlob();
 <style>
 .lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:140px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:#2a0000b3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:auto}
 body.locked .hero,body.locked .navbar{z-index:21}
-.lock .card{width:min(520px,100%);background:#f7f0e4;color:#020202;padding:30px 30px 26px;box-shadow:0 30px 80px -20px #000a;animation:wipe .8s var(--e-expo) both}
+.lock .lkbox{width:min(520px,100%);background:#f7f0e4;color:#020202;padding:30px 30px 26px;box-shadow:0 30px 80px -20px #000a;animation:wipe .8s var(--e-expo) both}
 .lock .kick{font:400 italic 17px/1 var(--serif);color:#c2410c;margin:0 0 8px}
 .lock h2{font-size:clamp(34px,5vw,52px);color:#020202}
 .lock p{margin:14px 0 0;font-size:15.5px;line-height:1.5;color:#2a1a14}
@@ -562,11 +566,11 @@ body.locked .hero,body.locked .navbar{z-index:21}
 .lock .contact{margin-top:18px;padding-top:16px;border-top:1px solid #d9c8ae}
 .lock .contact a{color:#c2410c;font-weight:600;text-underline-offset:3px}
 .lock .mail{display:block;margin-top:4px;font-size:14px;color:#6a3a2a;user-select:all}
-.lock.shake .card{animation:shake .4s}
+.lock.shake .lkbox{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-@media(max-width:640px){.lock{padding-top:120px}.lock .card{padding:22px 18px}}
+@media(max-width:640px){.lock{padding-top:120px}.lock .lkbox{padding:22px 18px}}
 </style>
-<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="card">
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="lkbox">
  <p class="kick">Access code needed</p>
  <h2 id="lkT">Unlock this challenge</h2>
  <p>Enter the code your instructor gave you to start.</p>
