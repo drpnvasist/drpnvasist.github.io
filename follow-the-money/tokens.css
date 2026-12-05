@@ -1,0 +1,618 @@
+/* ==========================================================================
+   SWEETTAPE DLS — tokens + base + components + keyframes
+   Extracted from https://sweet-tape.com (Next.js, GSAP, Lenis, Three.js).
+   Design basis: 1440px desktop (1vw = 14.4px). Everything sizes in vw so the
+   page scales like a poster. Breakpoints: mobile <=743, tablet 744-1279, desktop >=1280.
+   Copy this file into the project; do not retype values.
+   ========================================================================== */
+
+/* ---------- 0. FONTS ----------------------------------------------------
+   Heading  : Futura PT Condensed (Adobe Fonts / Typekit kit "wyl5nhy", weights 400/500/700/800)
+              fallback chain: Futura, Arial Narrow, Helvetica Neue
+              Free stand-ins when no Typekit licence: "Barlow Condensed" 700/800, "Oswald" 600/700,
+              "League Gothic" (tighter). Always uppercase at 800 for display.
+   Body     : Inter Tight Variable 100-900 (self-host @fontsource-variable/inter-tight, or Google Fonts)
+   Note     : Nothing You Could Do 400 (Google Fonts) — handwritten margin notes only
+   Add to <head>:
+     <link rel="stylesheet" href="https://use.typekit.net/wyl5nhy.css">   (only if licensed for your domain)
+     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&family=Nothing+You+Could+Do&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+   -------------------------------------------------------------------------- */
+
+@property --screen    { syntax: "<length>"; inherits: true; initial-value: 0; }
+@property --screen-lg { syntax: "<length>"; inherits: true; initial-value: 0; }
+@property --peel      { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --ripple    { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --slide-lift{ syntax: "<length>"; inherits: true; initial-value: 0; }
+
+:root {
+  /* ---------- 1. TYPE FAMILIES ---------- */
+  --font-heading: "futura-pt-condensed", "Futura PT Condensed", "Futura PT Cond", "Barlow Condensed", Futura, "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body:    "Inter Tight Variable", "Inter Tight", Inter, system-ui, sans-serif;
+  --font-note:    "Nothing You Could Do", "Nothing You Could Do Fallback", cursive;
+
+  /* ---------- 2. BRAND COLOUR (the "lemon-lime ink" system) ----------
+     Everything is built from one electric lime + deep greens + warm paper. */
+  --lime:        #b6fe00;   /* primary field: sections, buttons, scrollbar thumb, preloader */
+  --lime-bright: #c6fd00;   /* sibling card face */
+  --lime-hi:     #bdf400;   /* perforation dots on sheets */
+  --lime-mid:    #a8f000;   /* sibling title ink */
+  --lime-ink:    #a7ef00;   /* ink on very-dark-green index/related sections */
+  --lime-dim:    #9bdc00;   /* resting power card */
+  --forest:      #013900;   /* primary ink on lime (text, button ink, chips on lime) */
+  --forest-2:    #003900;   /* about-hero h2 ink */
+  --forest-3:    #003500;   /* legal pill bg */
+  --pine:        #034102;   /* dark canvas: body bg, about, footer, hero, siblings */
+  --pine-2:      #033d02;   /* power mark plate */
+  --pine-3:      #0d470c;   /* paper ink (text on cream), power card bg, product info bg (OPP) */
+  --pine-4:      #0b2f07;   /* deepest: news index / top-story / related bg */
+  --pine-5:      #1a5211;   /* inactive filter tab on pine-4 */
+  --paper:       #fdfbe8;   /* cream sheet / card */
+  --paper-rule:  #ded7b5;   /* dotted rules, chips on paper */
+  --paper-field: #ebe4c6;   /* form field bg */
+  --paper-btn:   #f1ebcd;   /* article share buttons */
+  --paper-menu:  #f4f3ef;   /* menu panel */
+  --field-ink:   #7b5406;   /* form field text (warm brown) */
+  --sun:         #fcd805;   /* chips / word colour / nav accents (masking yellow) */
+  --sun-soft:    #fff1a2;   /* ring + nav face */
+  --ink-warm:    #16110a;   /* default text ink on product stages */
+  --brown:       #754402;   /* hero kicker h2 (on cardboard) */
+  --orange:      #ff7e00;   /* --stage-bg default */
+  --white:       #fff;
+  --white-mist:  #e3e8e0;
+
+  /* Alpha / shadow inks */
+  --drop-ink:    #00000057;  /* hard offset shadow colour (≈34% black) */
+  --drop-blur:   .02vw;      /* "blur" is ~0 => shadows are near-hard, sticker-like */
+  --path-line:   #ffffff8c;  /* dashed orbit path */
+  --guide-blue:  #2e3eac;    /* pick-guide */
+
+  /* ---------- 3. PRODUCT PALETTES (one per tape — the colour-per-product system) ----------
+     Apply by adding data-tape="masking|double|stationery|cloth|opp|opp-quiet" to any section. */
+  --tape-masking-bg:#fa8005;  --tape-masking-word:#fcd805;  --tape-masking-ink:#ffdc13;  --tape-masking-tag-bg:#ffdc13;  --tape-masking-tag-ink:#d7791a;  --tape-masking-ring:#fff1a2;  --tape-masking-info-bg:#d66b00;  --tape-masking-info-ink:#fcd805;  --tape-masking-reel-bg:#fa8005;  --tape-masking-reel-ink:#ffdc13;
+  --tape-double-bg:#50cbff;   --tape-double-word:#007db2;   --tape-double-ink:#1b87b8;   --tape-double-tag-bg:#1b87b8;   --tape-double-tag-ink:#8bd8f5;   --tape-double-ring:#a8dcf0;   --tape-double-info-bg:#a2e3ff;   --tape-double-info-ink:#007db1;   --tape-double-reel-bg:#3eb9ed;   --tape-double-reel-ink:#007db1;
+  --tape-stationery-bg:#ff7b5f; --tape-stationery-word:#a82712; --tape-stationery-ink:#9e2a12; --tape-stationery-tag-bg:#9e2a12; --tape-stationery-tag-ink:#f2a08c; --tape-stationery-ring:#ffd9c2; --tape-stationery-info-bg:#efa183; --tape-stationery-info-ink:#a7280e; --tape-stationery-reel-bg:#e56145; --tape-stationery-reel-ink:#efa283;
+  --tape-cloth-bg:#2e3eac;    --tape-cloth-word:#101e83;    --tape-cloth-ink:#919cff;    --tape-cloth-tag-bg:#172795;    --tape-cloth-tag-ink:#b0b9fa;    --tape-cloth-ring:#d9d2f7;    --tape-cloth-info-bg:#16289c;    --tape-cloth-info-ink:#919cff;    --tape-cloth-reel-bg:#182997;    --tape-cloth-reel-ink:#919cff;
+  --tape-opp-bg:#b6fe00;      --tape-opp-word:#52af16;      --tape-opp-ink:#52af16;      --tape-opp-tag-bg:#52af16;      --tape-opp-tag-ink:#e7ff8f;      --tape-opp-ring:#e4f7a8;      --tape-opp-info-bg:#0d470c;      --tape-opp-info-ink:#c6fd00;      --tape-opp-reel-bg:#b6fe00;      --tape-opp-reel-ink:#013900;
+  --tape-opp-quiet-bg:#f7d000;  --tape-opp-quiet-word:#a88700;  --tape-opp-quiet-ink:#8a6f00;  --tape-opp-quiet-tag-bg:#a88700;  --tape-opp-quiet-tag-ink:#ffeda0;  --tape-opp-quiet-ring:#fff0b0;  --tape-opp-quiet-info-bg:#716d00;  --tape-opp-quiet-info-ink:#d1ca00;  --tape-opp-quiet-reel-bg:#d1ca00;  --tape-opp-quiet-reel-ink:#676300;
+  --nextup-bg-default:#f4eb00; --nextup-ink-default:#716d00;
+
+  /* Active product vars (default = masking). Override via [data-tape] below. */
+  --stage-bg:   var(--tape-masking-bg);
+  --word-colour:var(--tape-masking-word);
+  --ink:        var(--tape-masking-ink);
+  --tag-bg:     var(--tape-masking-tag-bg);
+  --tag-ink:    var(--tape-masking-tag-ink);
+  --ring:       var(--tape-masking-ring);
+  --info-bg:    var(--tape-masking-info-bg);
+  --info-ink:   var(--tape-masking-info-ink);
+
+  /* ---------- 4. SCROLLBAR ---------- */
+  --sb-track: var(--forest);
+  --sb-thumb: var(--lime);
+
+  /* ---------- 5. GEOMETRY ---------- */
+  --screen: 100svh;
+  --screen-lg: 100lvh;
+  --curve-depth: 10.336vw;                 /* the signature scalloped section edge */
+  --top-inset: 1.2vw;
+  --top-mark-w: 9vw;
+  --top-mark-h: calc(var(--top-mark-w) * 118 / 191);   /* logo is 191:118 */
+  --masthead: calc(var(--top-inset) + var(--top-mark-h));
+
+  /* Radii (all vw => scale with page). Cards are VERY round; buttons are circles or pills. */
+  --r-chip: .42vw;      /* tag chips */
+  --r-field: 1.528vw;   /* inputs */
+  --r-btn-sq: .833vw;   /* share buttons, back link */
+  --r-sheet: 2.083vw;   /* article sheet top corners */
+  --r-contact: 3.194vw; /* contact sheet */
+  --r-card: 2.778vw;    /* index cards, send button, showcase photos (3.472vw) */
+  --r-stick: 12.153vw;  /* huge organic photo+card radius ("make it stick") */
+  --r-sib: 6.944vw;     /* sibling cards, top-story shot */
+  --r-pill: 999px;
+
+  /* Heading scale (all Futura PT Condensed 800 uppercase unless noted) — values in vw @1440 */
+  --h2-size: 2.778vw;  --h2-line: 2.431vw;  --h2-track: -.083vw;     /* 40px */
+  --fs-hero:        20.361vw;  /* "STICK BY YOU" — line-height .73, track 0 */
+  --fs-about-hero:  19.2vw;    /* line-height .73 */
+  --fs-footer-head: 14.4vw;    /* line-height .73 */
+  --fs-contact:     13.194vw;  /* line-height .8265, track -.24vw */
+  --fs-giant:       38.194vw;  /* horizontal-scroll giant words, line-height .82 */
+  --fs-stick:       10.069vw;  /* line-height .83, track -.185vw */
+  --fs-cta:         10.417vw;  /* line-height 7.986vw, track -.313vw */
+  --fs-rolling:     15.2vw;    /* line-height .8, track -.2vw */
+  --fs-nextup:      18.735vw;  /* line-height .86364, track -.03em */
+  --fs-pick:        8.4vw;     /* line-height .83, track -.16vw */
+  --fs-giant-h2:    6.25vw;    /* line-height .77, track -.188vw */
+  --fs-info-h3:     5.278vw;   /* line-height .88, track -.12vw */
+  --fs-article:     5vw;       /* line-height .9, track -.15vw */
+  --fs-sib-title:   4.861vw;   /* line-height .857, track -.146vw */
+  --fs-menu:        4.167vw;   /* menu link labels, track -.125vw */
+  --fs-hero-kicker: 2.347vw;   /* line-height .71, track -.094vw */
+  --fs-hero-note:   6.071vw;   /* cardboard h2, color #754402, track -.182vw, line-height .79 */
+  --fs-footer-link: 2.8vw;     /* track -.05vw */
+  --fs-btn:         2.43vw;    /* explore / cta button text */
+  --fs-chip:        1.111vw;   /* tags, 700, line-height 1.111vw, track -.033vw */
+  --fs-corner:      1.389vw;   /* top-left note, 700 uppercase */
+  --fs-body:        max(15px, 1.181vw);
+  --fs-sub:         1.12vw;    /* product sub copy (Inter Tight 600, lh 1.32) */
+  --fs-note:        .9722vw;   /* handwriting */
+  --fs-legal:       .9vw;
+
+  /* Handwritten note geometry */
+  --note-fs:.9722vw; --note-lh:1.0417vw; --note-indent-x:1.2vw; --note-indent-y:.9vw;
+  --note-bow:.486vw; --note-lead-x:1.667vw; --note-lead-y:1.319vw; --note-tail:1.25vw;
+  --note-rule:max(1.2px,.087vw); --note-stroke:.02em;
+
+  /* ---------- 6. MOTION TOKENS ---------- */
+  --ease-pop:     cubic-bezier(.34,1.56,.64,1);   /* the signature overshoot: icon rotate, hover lift, arrow spin */
+  --ease-pop-soft:cubic-bezier(.34,1.25,.64,1);   /* 404 button entry */
+  --ease-swap:    cubic-bezier(.65,0,.35,1);      /* CTA disc/label swap (easeInOutCubic-ish) */
+  --ease-out-soft:cubic-bezier(.22,1,.36,1);      /* sound toggle, menu sound entry (easeOutQuint-ish) */
+  --ease-thumb:   cubic-bezier(.16,.84,.3,1);     /* menu thumb width open */
+  --ease-thumb-pop:cubic-bezier(.4,0,.2,1);       /* menu thumb scale */
+  --ease-ripple:  cubic-bezier(.3,.45,.3,1);      /* lime ripple on explore button, 1.3s */
+  --ease-roll-in: cubic-bezier(.55,0,.85,.4);     /* footer letter roll: exit */
+  --ease-roll-out:cubic-bezier(.15,.6,.45,1);     /* footer letter roll: re-entry */
+  --dur-fast: .12s; --dur-chip: .28s; --dur-color: .3s; --dur-pop: .4s; --dur-card: .45s; --dur-swap: .5s;
+  --reveal-y: 130%;        /* char start offset (GSAP yPercent) */
+  --reveal-dur: .6s;       /* default 0.6 (some sections .72) */
+  --reveal-stagger: .025s; /* per char, shuffled order */
+}
+
+/* ---------- 7. PER-TAPE THEMING ---------- */
+[data-tape="masking"]    { --stage-bg:var(--tape-masking-bg);    --word-colour:var(--tape-masking-word);    --ink:var(--tape-masking-ink);    --tag-bg:var(--tape-masking-tag-bg);    --tag-ink:var(--tape-masking-tag-ink);    --ring:var(--tape-masking-ring);    --info-bg:var(--tape-masking-info-bg);    --info-ink:var(--tape-masking-info-ink);    --reel-bg:var(--tape-masking-reel-bg);    --reel-ink:var(--tape-masking-reel-ink); }
+[data-tape="double"]     { --stage-bg:var(--tape-double-bg);     --word-colour:var(--tape-double-word);     --ink:var(--tape-double-ink);     --tag-bg:var(--tape-double-tag-bg);     --tag-ink:var(--tape-double-tag-ink);     --ring:var(--tape-double-ring);     --info-bg:var(--tape-double-info-bg);     --info-ink:var(--tape-double-info-ink);     --reel-bg:var(--tape-double-reel-bg);     --reel-ink:var(--tape-double-reel-ink); }
+[data-tape="stationery"] { --stage-bg:var(--tape-stationery-bg); --word-colour:var(--tape-stationery-word); --ink:var(--tape-stationery-ink); --tag-bg:var(--tape-stationery-tag-bg); --tag-ink:var(--tape-stationery-tag-ink); --ring:var(--tape-stationery-ring); --info-bg:var(--tape-stationery-info-bg); --info-ink:var(--tape-stationery-info-ink); --reel-bg:var(--tape-stationery-reel-bg); --reel-ink:var(--tape-stationery-reel-ink); }
+[data-tape="cloth"]      { --stage-bg:var(--tape-cloth-bg);      --word-colour:var(--tape-cloth-word);      --ink:var(--tape-cloth-ink);      --tag-bg:var(--tape-cloth-tag-bg);      --tag-ink:var(--tape-cloth-tag-ink);      --ring:var(--tape-cloth-ring);      --info-bg:var(--tape-cloth-info-bg);      --info-ink:var(--tape-cloth-info-ink);      --reel-bg:var(--tape-cloth-reel-bg);      --reel-ink:var(--tape-cloth-reel-ink); }
+[data-tape="opp"]        { --stage-bg:var(--tape-opp-bg);        --word-colour:var(--tape-opp-word);        --ink:var(--tape-opp-ink);        --tag-bg:var(--tape-opp-tag-bg);        --tag-ink:var(--tape-opp-tag-ink);        --ring:var(--tape-opp-ring);        --info-bg:var(--tape-opp-info-bg);        --info-ink:var(--tape-opp-info-ink);        --reel-bg:var(--tape-opp-reel-bg);        --reel-ink:var(--tape-opp-reel-ink); }
+[data-tape="opp-quiet"]  { --stage-bg:var(--tape-opp-quiet-bg);  --word-colour:var(--tape-opp-quiet-word);  --ink:var(--tape-opp-quiet-ink);  --tag-bg:var(--tape-opp-quiet-tag-bg);  --tag-ink:var(--tape-opp-quiet-tag-ink);  --ring:var(--tape-opp-quiet-ring);  --info-bg:var(--tape-opp-quiet-info-bg);  --info-ink:var(--tape-opp-quiet-info-ink);  --reel-bg:var(--tape-opp-quiet-reel-bg);  --reel-ink:var(--tape-opp-quiet-reel-ink); }
+
+/* ---------- 8. SHAPE MASKS (inline SVG data-URIs, copied verbatim from site) ---------- */
+:root {
+  /* concave scallop used as the BOTTOM edge of a section (sheet curls up into next section) */
+  --section-curve: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1456 150.5' preserveAspectRatio='none'%3E%3Cpath d='M1456 0C801.9 272 212.833 113.333 0 0Z' fill='%23000'/%3E%3C/svg%3E");
+  /* same curve, filled below — the TOP "brow" that bites into the previous section */
+  --section-bite:  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1456 150.5' preserveAspectRatio='none'%3E%3Cpath d='M0 0C212.833 113.333 801.9 272 1456 0L1456 150.5L0 150.5Z' fill='%23000'/%3E%3C/svg%3E");
+  /* elliptical bite (preloader / small) */
+  --edge-bite:     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 15' preserveAspectRatio='none'%3E%3Cpath d='M0 0A50 15 0 0 0 50 15A50 15 0 0 0 100 0L100 15L0 15Z' fill='%23000'/%3E%3C/svg%3E");
+  /* torn-ticket "tooth" zigzag (menu tab bottom) */
+  --tooth: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 15' preserveAspectRatio='none'><path d='M0 0L0 11Q0 15 4.29 12.43L20.71 2.57Q25 0 29.29 2.57L45.71 12.43Q50 15 54.29 12.43L70.71 2.57Q75 0 79.29 2.57L95.71 12.43Q100 15 100 11L100 0Z' fill='%23000'/></svg>");
+
+  /* PAPER TEXTURE — the site lays /assets/paper-overlay.webp at 20% opacity over EVERY section (repeat-y, 100% width).
+     Stand-in: fractal-noise SVG. Replace with a real scanned paper webp if you have one. */
+  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .05  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 9. RESPONSIVE TOKEN OVERRIDES ---------- */
+@media (min-width: 744px) and (max-width: 1279px) { :root { --top-inset: max(10px, 1.2vw); } }
+@media (max-width: 743px) {
+  :root {
+    --top-inset: 3vw; --top-mark-w: 18vw;
+    --h2-size: 5.6vw; --h2-line: 4.9vw; --h2-track: -.17vw;
+    --fs-hero: 32vw; --fs-giant: 91.67vw; --fs-giant-h2: 14vw; --fs-footer-link: 8vw;
+    --r-chip: 1.2vw; --fs-chip: 3.2vw;
+  }
+}
+
+/* ---------- 10. BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { scrollbar-gutter: stable; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-body); background: var(--pine); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); overflow-wrap: break-word; }
+p { overflow-wrap: break-word; }
+img, picture, video, canvas, svg { max-width: 100%; display: block; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: 0 0; border: 0; padding: 0; }
+li::marker { font-size: 0; }
+::selection { color: var(--lime); background: var(--pine); }
+
+/* Scrollbar: pill lime thumb on forest track, thumb inset by a 3px track-coloured border */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--sb-track); }
+::-webkit-scrollbar-thumb { background: var(--sb-thumb); border: 3px solid var(--sb-track); background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+::-webkit-scrollbar-corner { background: var(--sb-track); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: var(--sb-thumb) var(--sb-track); } }
+
+.sr-only, .skip-link:not(:focus) { clip-path: inset(50%); white-space: nowrap; border: 0; width: 1px; height: 1px; margin: -1px; padding: 0; position: absolute; overflow: hidden; }
+.skip-link { z-index: 200; color: var(--lime); font-family: var(--font-heading); text-transform: uppercase; background: var(--pine); border-radius: 999px; padding: 12px 22px; text-decoration: none; position: fixed; top: 16px; left: 16px; }
+
+/* Lenis (smooth scroll) required css */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ---------- 11. SECTION SHEETS: paper overlay + scalloped arc ---------------
+   Every coloured section is a "sheet of paper": flat colour + 20% paper texture
+   + a concave scalloped bottom edge that reveals the next section behind it.   */
+.st-sheet-section { position: relative; background: var(--sheet-bg, var(--lime)); color: var(--sheet-ink, var(--forest)); }
+.st-sheet-section::before,
+.paper::before { content: ""; position: absolute; inset: 0; opacity: .2; pointer-events: none; background-image: var(--paper-texture); background-repeat: repeat; background-size: 600px; mix-blend-mode: multiply; }
+.paper-real::before { background-image: url(/assets/paper-overlay.webp); background-repeat: repeat-y; background-size: 100%; mix-blend-mode: normal; } /* use if you own the real texture */
+
+/* Arc-cut: element whose BOTTOM --arc-h is cut into a scallop. Combine with --arc-paint on a child for the lip colour. */
+.arc-cut {
+  --arc-h: var(--curve-depth);
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--section-curve);
+          mask-image: linear-gradient(#000 0 0), var(--section-curve);
+  -webkit-mask-size: 100% calc(100% - var(--arc-h) + 1px), 100% var(--arc-h);
+          mask-size: 100% calc(100% - var(--arc-h) + 1px), 100% var(--arc-h);
+  -webkit-mask-position: 0 0, 0 100%; mask-position: 0 0, 0 100%;
+  -webkit-mask-repeat: no-repeat, no-repeat; mask-repeat: no-repeat, no-repeat;
+}
+/* Arc-brow: the TOP bite (section above overlaps with a curved lip) */
+.arc-brow { height: var(--curve-depth); background: var(--brow-bg, var(--lime)); -webkit-mask-image: var(--section-bite); mask-image: var(--section-bite); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; pointer-events: none; position: absolute; top: 0; left: 0; right: 0; }
+/* Section-lip: a pseudo bar that hangs under a section and curls (used by whats-rolling, we-wanted, powers-stage) */
+.arc-lip::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; margin-top: -1px; height: calc(var(--curve-depth) + 1px); pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--lip-bg, var(--lime)) 80%, transparent) 0 0), var(--paper-texture) 0 0 / 600px repeat, var(--lip-bg, var(--lime));
+  -webkit-mask-image: var(--section-curve); mask-image: var(--section-curve); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+
+/* ---------- 12. TYPE UTILITIES ---------- */
+.t-display { font-family: var(--font-heading); font-weight: 800; text-transform: uppercase; line-height: .8; letter-spacing: -.03em; }
+.t-h2   { font-family: var(--font-heading); font-size: var(--h2-size); font-weight: 800; line-height: var(--h2-line); letter-spacing: var(--h2-track); text-transform: uppercase; }
+.t-body { font-family: var(--font-body); font-size: var(--fs-body); font-weight: 500; line-height: 1.35; letter-spacing: -.007vw; }
+.t-sub  { font-family: var(--font-body); font-size: var(--fs-sub); font-weight: 600; line-height: 1.32; color: var(--ink); max-width: 13.403vw; }
+.t-lede { font-family: var(--font-body); font-size: 1.667vw; font-weight: 700; line-height: 1.667vw; letter-spacing: -.017vw; }
+.t-note { font-family: var(--font-note); font-weight: 400; font-size: var(--fs-note); line-height: 1.0417vw; text-transform: lowercase; white-space: nowrap; }
+.t-eyebrow { font-family: var(--font-heading); font-size: var(--fs-corner); font-weight: 700; text-transform: uppercase; letter-spacing: -.042vw; line-height: 1.25vw; }
+.t-stick-sub { font-family: var(--font-body); font-size: max(14px, 1.181vw); font-weight: 700; line-height: 1.4; }
+
+/* Letter-by-letter split: <span class="clip" style="--i:0"><span class="char">S</span></span> … */
+.clip { display: block; flex: none; overflow: hidden; margin: -.2em -.06em 0; padding: .2em .06em 0; }
+.char { display: block; transform: translateY(var(--reveal-y)); }
+[data-reveal="live"] .char { transform: none; }
+.line { display: flex; justify-content: center; align-items: flex-end; }
+.word { display: inline-flex; align-items: flex-end; }
+
+/* Body-copy line reveal (paragraph lines mask-rise) */
+.body-clip { display: inline-block; vertical-align: top; overflow: hidden; padding: var(--body-head,0) 0 var(--body-foot,0); margin: calc(var(--body-head,0) * -1) 0 calc(var(--body-foot,0) * -1); }
+.body-rise { display: block; transform: translateY(110%); }
+.body-copy[data-reveal="live"] .body-rise { transform: none; }
+
+/* ARC-WARPED TITLES: each letter sits on a parabola and fans like a rainbow.
+   Set on .line: --letters (count). On each .clip: --i (index) and optional per-letter --dx --dy --dr (hand-tuned nudges). */
+.warped .line { --arc-drop: 1.2vw; --arc-tilt: 7deg; }
+.warped .line .clip {
+  --u: calc(2 * var(--i) / (var(--letters) - 1) - 1);     /* -1 .. +1 across the word */
+  transform-origin: 50% 100%;
+  transform: translate(var(--dx, 0px), calc(var(--arc-drop) * (1 - var(--u) * var(--u)) + var(--dy, 0px)))
+             rotate(calc(var(--arc-tilt) * var(--u) * -1 + var(--dr, 0deg)));
+}
+/* Preset arcs seen on the site: hero 1.2vw/7deg · about-hero 4.2vw/12deg (line three 1.3vw/7deg) · rolling 1.1vw/5.5deg (line1 shift .3)
+   · footer .85vw/7deg · bottom product word 1.3vw/8deg · mobile hero 2vw/5deg */
+
+/* ---------- 13. LAYOUT HELPERS ---------- */
+.st-wrap { width: 100%; position: relative; }
+.st-h-screen { height: var(--screen-lg); }
+.st-pad-x { padding-inline: 1.389vw; }
+
+/* ---------- 14. COMPONENTS ---------- */
+
+/* 14.1 PERFORATED TAG / CHIP — tape-label with sprocket dots on the left, slightly rotated.
+   Used for sub-headings above titles ("WHY WE EXIST", "GET IN TOUCH", "NEWS", "THE CREATIVE"). Rotation -1.4…-2deg or ±1° on tag lists */
+.st-tag, .tag .h6, .subhead {
+  position: relative; display: inline-block; white-space: nowrap;
+  background: var(--tag-bg); color: var(--tag-ink);
+  font-family: var(--font-heading); font-weight: 700; font-style: normal; text-transform: capitalize;
+  font-size: var(--fs-chip); line-height: var(--fs-chip); letter-spacing: -.033vw;
+  border-radius: var(--r-chip); padding: .678vw .678vw .678vw 1.6em;
+  transform: rotate(var(--rot, -1.8deg));
+}
+.st-tag::before, .tag .h6::before, .subhead::before {
+  content: ""; position: absolute; top: 50%; left: .62vw; transform: translateY(-50%);
+  width: .2vw; height: 1.05vw; opacity: .9;
+  background-image: radial-gradient(circle, currentColor 42%, #0000 45%); background-repeat: repeat-y; background-size: 100% 33.333%;
+}
+@media (max-width: 743px) { .st-tag, .subhead { padding: 1.9vw 1.9vw 1.9vw 1.6em; border-radius: 1.2vw; letter-spacing: -.1vw; } .st-tag::before { width: .6vw; height: 3vw; left: 1.8vw; } }
+/* Inversions: on lime sections the chip is forest with lime ink */
+.st-tag--on-lime { --tag-bg: var(--forest); --tag-ink: var(--lime); }
+.st-tag--paper   { --tag-bg: var(--paper-rule); --tag-ink: var(--pine-3); transform: rotate(-1.4deg); }
+
+/* 14.2 EXPLORE BUTTON — white circular sticker with dotted inner ring, lime ripple fill on hover,
+   9px arrow disc that rotates 45deg. Always tilted 8deg. */
+.st-explore {
+  --explore-size: 11.5vw; --explore-face: #fff; --explore-ink: var(--forest); --explore-disc: var(--lime);
+  position: relative; display: grid; place-items: center; text-decoration: none; rotate: 8deg;
+  width: var(--explore-size); height: var(--explore-size); border-radius: 50%;
+  background: var(--explore-face); color: var(--explore-ink);
+  box-shadow: inset 0 0 0 .14vw var(--explore-face), 0 .3vw .9vw #00000024;
+}
+.st-explore::before { content: ""; position: absolute; inset: .5vw; z-index: 1; pointer-events: none; border-radius: 50%; border: .24vw dotted var(--explore-ink); transition: rotate .5s ease-out; }
+.st-explore::after {
+  --b1: 16%; --b2: 13%; --b3: 10%; --b4: 8%; --ripple: 0%;
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle closest-side,
+    #fff calc(var(--ripple) - var(--b1) - var(--b2) - var(--b3) - var(--b4)),
+    var(--lime) calc(var(--ripple) - var(--b1) - var(--b2) - var(--b3) - var(--b4)) calc(var(--ripple) - var(--b1) - var(--b2) - var(--b3)),
+    var(--lime) calc(var(--ripple) - var(--b1) - var(--b2) - var(--b3)) calc(var(--ripple) - var(--b1) - var(--b2)),
+    var(--lime) calc(var(--ripple) - var(--b1) - var(--b2)) calc(var(--ripple) - var(--b1)),
+    var(--lime) calc(var(--ripple) - var(--b1)) var(--ripple), transparent var(--ripple));
+}
+.st-explore .st-explore-clip { position: relative; z-index: 1; overflow: hidden; }
+.st-explore .button-text { display: block; font-family: var(--font-heading); font-weight: 800; font-size: var(--fs-btn); line-height: .715; letter-spacing: -.03em; white-space: nowrap; }
+.st-explore .arrow { position: absolute; z-index: 1; top: 50%; left: 50%; translate: -50% .55vw; display: grid; place-items: center; width: 2vw; height: 2vw; border-radius: 50%; background: var(--explore-disc); color: var(--explore-ink); }
+.st-explore .arrow svg { width: 9px; height: 9px; transition: transform .4s var(--ease-pop); }
+@media (hover: hover) {
+  .st-explore:hover::before { transition: rotate .8s linear; rotate: 24deg; }
+  .st-explore:hover::after  { --ripple: 147%; transition: --ripple 1.3s var(--ease-ripple); }
+}
+@media (hover: none) { .st-explore:active::before { transition: rotate .8s linear; rotate: 24deg; } .st-explore:active::after { --ripple: 147%; transition: --ripple 1.3s var(--ease-ripple); } }
+.st-explore:focus-visible::before { transition: rotate .8s linear; rotate: 24deg; }
+.st-explore:focus-visible::after  { --ripple: 147%; transition: --ripple 1.3s var(--ease-ripple); }
+.st-explore:hover .arrow svg, .st-explore:focus-visible .arrow svg { transform: rotate(45deg); }
+
+/* 14.3 CTA PILL — "Next ➜" — disc swaps sides with the label on hover (swap = .5s ease-swap) */
+.st-cta {
+  --cta-pad: 1.543em; --cta-inset: .371em; --cta-disc: 3.057em; --cta-gap: 2em;
+  --cta-swap: calc(var(--cta-disc) + var(--cta-inset));
+  --cta-shift: calc(var(--cta-inset) + var(--cta-disc) + var(--cta-gap) - var(--cta-pad));
+  position: relative; display: inline-flex; align-items: center; gap: var(--cta-gap); overflow: hidden; text-decoration: none;
+  height: 3.8em; padding-left: var(--cta-pad); padding-right: var(--cta-inset);
+  background: var(--cta-bg, #fff); color: var(--cta-ink, var(--pine)); border-radius: 1.9em;
+  font-family: var(--font-heading); font-weight: 800; font-size: 2.431vw; line-height: .714em; letter-spacing: -.03em; text-transform: capitalize;
+}
+.st-cta .disc { display: grid; place-items: center; flex: none; width: var(--cta-disc); height: var(--cta-disc); border-radius: 50%; background: var(--cta-disc-bg, var(--lime)); color: var(--cta-ink, var(--pine)); transition: transform var(--dur-swap) var(--ease-swap); }
+.st-cta .disc svg { width: .857em; height: .857em; }
+.st-cta .label { position: relative; z-index: 1; transition: transform var(--dur-swap) var(--ease-swap); }
+.st-cta .disc-next { position: absolute; top: 50%; left: var(--cta-inset); margin-top: calc(var(--cta-disc) / -2); transform: translateX(calc(var(--cta-swap) * -1)); }
+@media (hover: hover) { .st-cta:hover .disc { transform: translateX(var(--cta-swap)); } .st-cta:hover .disc-next { transform: translate(0); } .st-cta:hover .label { transform: translateX(var(--cta-shift)); } }
+@media (hover: none)  { .st-cta:active .disc { transform: translateX(var(--cta-swap)); } .st-cta:active .disc-next { transform: translate(0); } .st-cta:active .label { transform: translateX(var(--cta-shift)); } }
+
+/* 14.4 PAPER SHEET with perforation (contact form / article body): cream card, top-rounded, row of lime dots near the top edge */
+.st-sheet {
+  position: relative; background: var(--paper); color: var(--pine-3);
+  border-radius: var(--r-contact); padding: 5.908vw 7.431vw 7.014vw; width: 74.722vw; margin-inline: auto;
+}
+.st-sheet--article { border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding-top: 7.014vw; padding-bottom: 6.944vw; }
+.st-sheet::before { content: ""; position: absolute; top: .972vw; left: 1.944vw; right: 1.944vw; height: .556vw; pointer-events: none; background-image: radial-gradient(circle closest-side, var(--lime-hi) 96%, transparent); background-repeat: repeat-x; background-size: 1.327vw 100%; }
+
+/* 14.5 FORM */
+.st-field { width: 100%; height: 5.903vw; display: block; padding: 0 1.667vw; background: var(--paper-field); color: var(--field-ink); border: 0; border-radius: var(--r-field); font-family: var(--font-body); font-size: max(16px, 1.111vw); font-weight: 600; letter-spacing: 0; }
+.st-field::placeholder { color: currentColor; opacity: .55; font-family: var(--font-heading); font-weight: 700; letter-spacing: .02em; }
+textarea.st-field { height: 10.833vw; padding: 1.667vw; line-height: 1.4; resize: vertical; }
+.st-field:focus-visible, .st-send:focus-visible { outline: .14vw solid var(--pine-3); outline-offset: .2vw; }
+.st-send { width: 15.069vw; background: var(--lime); color: var(--forest); border: 0; border-radius: var(--r-card); font-family: var(--font-heading); font-weight: 800; font-size: 1.944vw; line-height: .95; letter-spacing: .02em; white-space: pre-line; transition: background var(--dur-color), color var(--dur-color); }
+.st-send:hover, .st-send:focus-visible { background: var(--forest); color: var(--lime); }
+
+/* 14.6 NEWS / PAPER CARD — 313:420 cream card, hard drop shadow, date as huge number, tilted tape-taped photo bleeding out of the corner */
+.st-card { position: relative; aspect-ratio: 313 / 420; display: flex; flex-direction: column; overflow: hidden; text-decoration: none;
+  background: var(--paper); color: var(--pine-3); border-radius: var(--r-card); padding: .833vw 1.736vw 1.667vw;
+  filter: drop-shadow(.15vw .22vw var(--drop-blur) var(--drop-ink)); }
+.st-card .kind { text-align: center; text-transform: uppercase; font-family: var(--font-heading); font-weight: 700; font-size: 1.111vw; line-height: 1; letter-spacing: -.033vw; color: var(--paper-rule); padding-bottom: .7vw;
+  background: linear-gradient(to right, var(--paper-rule) 0 .208vw, transparent .208vw) left bottom / .417vw max(1px,.104vw) repeat-x; }   /* dotted rule */
+.st-card .title { font-family: var(--font-body); font-weight: 700; font-size: 1.667vw; line-height: 1; letter-spacing: -.017vw; margin-top: 1.042vw; }
+.st-card .date { margin-top: auto; display: flex; flex-direction: column; font-family: var(--font-heading); }
+.st-card .date .day { font-size: 4.167vw; font-weight: 800; line-height: .857; letter-spacing: -.03em; }
+.st-card .date .month { font-size: 1.111vw; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.st-card .shot { position: absolute; bottom: -6%; right: -4%; width: 72%; aspect-ratio: 1; rotate: -10.199deg; }
+.st-card .shot img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-card); }
+.st-arrow-dot { display: grid; place-items: center; width: 2.153vw; height: 2.153vw; border-radius: 50%; background: var(--lime); color: var(--pine-3); }
+.st-arrow-dot svg { width: .76vw; height: .76vw; transition: transform .4s var(--ease-pop); }
+.st-card:hover .st-arrow-dot svg, a:hover > .st-arrow-dot svg { transform: rotate(45deg); }
+
+/* 14.7 PHOTO "STICKER" — heavily-rounded photo, hard offset shadow, taped on with a strip. */
+.st-photo { position: relative; line-height: 0; transform: rotate(var(--rot, -7deg)); }
+.st-photo img { object-fit: cover; border-radius: 3.472vw; box-shadow: .7vw 1vw 0 var(--drop-ink); display: block; }
+.st-hardshadow { box-shadow: .7vw 1vw 0 var(--drop-ink); }
+.st-softshadow { filter: drop-shadow(.35vw .5vw var(--drop-blur) var(--drop-ink)); }
+
+/* 14.8 TAPE STRIP — translucent tape piece stuck across a corner. Use an <img> of a tape PNG with mix-blend-mode, or this CSS fake.  */
+.st-tape-strip { position: absolute; width: 11vw; height: 3.16vw; left: 50%; top: 0; translate: -50% -46%; z-index: 3;
+  background: repeating-linear-gradient(90deg, #ffffff40 0 2px, #ffffff1a 2px 6px), color-mix(in srgb, var(--tape-color, #e9d38a) 85%, transparent);
+  mix-blend-mode: var(--strip-blend, multiply); box-shadow: 0 .1vw .25vw #0000002e; clip-path: polygon(2% 0, 98% 4%, 100% 96%, 0 100%); }
+
+/* 14.9 PEEL — a tape strip that peels back with scroll. Drive --peel 0→1 with GSAP ScrollTrigger scrub.
+   Markup: <div class="peel" style="--peel-w:11vw;--peel-h:3.2vw"><div class="peel-face"><img></div><div class="peel-flap"><img></div></div> */
+.peel { rotate: var(--peel-dir, 0deg); --peel-bleed: .6vw; --peel-w: 0px; --peel-h: 0px;
+  --peel-span: calc(var(--peel-w) * max(sin(var(--peel-dir,0deg)), -1 * sin(var(--peel-dir,0deg))) + var(--peel-h) * max(cos(var(--peel-dir,0deg)), -1 * cos(var(--peel-dir,0deg))));
+  --peel-pad: calc(var(--peel-bleed) + max(0px, calc((var(--peel-span) - var(--peel-h)) / 2)));
+  --peel-shut: calc(-1 * var(--peel-pad)); --peel-far: calc(100% + var(--peel-pad));
+  --peel-from: var(--peel-shut); --peel-to: 32%;
+  --peel-cut: calc(var(--peel-from) + var(--peel) * (var(--peel-to) - var(--peel-from)));
+  display: block; position: relative; }
+.peel-face { height: 100%; display: block; filter: var(--peel-shadow, none);
+  clip-path: polygon(var(--peel-shut) var(--peel-cut), var(--peel-far) var(--peel-cut), var(--peel-far) var(--peel-far), var(--peel-shut) var(--peel-far)); }
+.peel-flap { position: absolute; left: 0; width: 100%; height: 100%; top: calc(-100% + 2 * var(--peel-cut) - 1px); transform: scaleY(-1);
+  clip-path: polygon(var(--peel-shut) var(--peel-shut), var(--peel-far) var(--peel-shut), var(--peel-far) var(--peel-cut), var(--peel-shut) var(--peel-cut)); }
+.peel-flap img { filter: brightness(calc(1 + var(--peel) * .22)); }   /* back of tape is lighter as it lifts */
+.peel img { width: 100%; height: 100%; object-fit: var(--peel-fit, cover); display: block; user-select: none; }
+[data-peel="scroll"] .peel-face, [data-peel="scroll"] .peel-flap { will-change: clip-path; }
+
+/* 14.10 TOP BAND (fixed masthead): logo centred, perf-note left, menu tab right */
+.st-top { position: absolute; z-index: 13; inset: 0 0 auto 0; pointer-events: none; font-family: var(--font-heading); }
+.st-top .mark { position: absolute; left: 50%; top: var(--top-inset); width: var(--top-mark-w); height: var(--top-mark-h); margin-left: calc(var(--top-mark-w) / -2); pointer-events: auto; }
+.st-top .note { position: absolute; left: .65vw; top: var(--top-inset); padding-left: .85vw; color: var(--top-ink, var(--forest)); font-size: var(--fs-corner); font-weight: 700; line-height: 1.25vw; letter-spacing: -.042vw; text-transform: uppercase; transition: color .45s; }
+.st-top .perf { position: absolute; left: 0; top: .12vw; bottom: .12vw; width: .2vw; opacity: .9; background-image: radial-gradient(circle, currentColor 42%, #0000 45%); background-repeat: repeat-y; background-size: 100% .35vw; }   /* animate clip-path inset(0 0 100%)→none to "draw" it */
+
+/* 14.11 MENU — pull-tab ticket from top-right. Closed: only the notched tab ("PULL ME") hangs; open: cream panel with perforated rules and rolling-thumbnail hover */
+.st-menu { --menu-w: 31vw; --menu-pad-l: 1vw; --menu-pad-r: 1.4vw; --menu-row-h: 6.6vw; --menu-thumb: 5.4vw; --menu-thumb-lift: .55vw; --menu-thumb-rot: -5deg; --menu-thumb-radius: 1.736vw;
+  --perf-mark: .208vw; --perf-pitch: .417vw; --menu-thumb-open: .22s; --menu-thumb-pop: .3s; --menu-thumb-wait: .1s;
+  --menu-ink: var(--forest); --menu-paper: var(--paper-menu); --menu-dot: var(--lime);
+  position: fixed; top: 0; right: 1.4vw; z-index: 101; width: var(--menu-w); color: var(--menu-ink); font-family: var(--font-heading); pointer-events: none; }
+.st-menu .panel { pointer-events: auto; position: relative; overflow: hidden; background: var(--menu-paper); border-radius: 0 0 0 .9vw; }
+.st-menu[data-open="false"] .panel { pointer-events: none; height: 0; }
+.st-menu .sheet { padding: 1.4vw var(--menu-pad-r) .5vw var(--menu-pad-l); }
+.st-menu ul { list-style: none; padding: 0; }
+.st-menu .rule { display: block; height: var(--perf-mark); background-image: linear-gradient(to right, currentColor 0 var(--perf-mark), transparent var(--perf-mark)); background-size: var(--perf-pitch) 100%; background-repeat: repeat-x; }
+.st-menu .link { position: relative; display: flex; align-items: start; height: var(--menu-row-h); padding-right: 2.6vw; color: inherit; text-decoration: none; }
+.st-menu .thumb { position: relative; flex: none; z-index: 1; width: 0; height: var(--menu-thumb); margin-right: 0; top: calc(var(--menu-thumb-lift) * -1); overflow: hidden; border-radius: var(--menu-thumb-radius); transform: rotate(var(--menu-thumb-rot));
+  transition: width var(--menu-thumb-open) var(--ease-thumb) var(--menu-thumb-pop), margin-right var(--menu-thumb-open) var(--ease-thumb) var(--menu-thumb-pop); }
+.st-menu .thumb img { width: var(--menu-thumb); max-width: none; height: 100%; object-fit: cover; border-radius: var(--menu-thumb-radius); transform: scale(0); transition: transform var(--menu-thumb-pop) var(--ease-thumb-pop) 0s; }
+.st-menu .link:hover .thumb, .st-menu .link:focus-visible .thumb { width: var(--menu-thumb); margin-right: .85vw; transition-delay: 0s; }
+.st-menu .link:hover .thumb img, .st-menu .link:focus-visible .thumb img { transform: scale(1); transition-delay: var(--menu-thumb-wait); }
+.st-menu .label { display: flex; align-items: flex-end; font-size: var(--fs-menu); font-weight: 800; line-height: 1; letter-spacing: -.125vw; }
+.st-menu .arrow { position: absolute; top: 1vw; right: 0; display: grid; place-items: center; width: 1.7vw; height: 1.7vw; border-radius: 50%; background: var(--menu-dot); }
+.st-menu .arrow svg { width: .56vw; height: .56vw; transition: transform .4s var(--ease-pop); }
+.st-menu .link:hover .arrow svg, .st-menu .link:focus-visible .arrow svg { transform: rotate(45deg); }
+.st-menu .tab { position: relative; display: block; width: 9.3vw; margin-left: auto; color: var(--menu-ink); pointer-events: auto; }
+.st-menu .tab-sheet { --tab-body: 4.681vw; --perf-y: 1.667vw; --perf-x: .556vw; --tooth-h: 1.4vw; --tooth-lift: .168vw;
+  position: relative; display: block; height: calc(var(--tab-body) + var(--tooth-h)); background: var(--menu-paper); text-align: center; text-indent: .1em;
+  padding-top: calc(var(--perf-y) + (var(--tab-body) - var(--perf-y) - .8em) / 2);
+  font-size: max(11px, 1.389vw); font-weight: 700; line-height: .8; letter-spacing: -.042vw;
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--tooth); mask-image: linear-gradient(#000 0 0), var(--tooth);
+  -webkit-mask-size: 100% calc(100% - var(--tooth-h)), 100% var(--tooth-h); mask-size: 100% calc(100% - var(--tooth-h)), 100% var(--tooth-h);
+  -webkit-mask-position: 0 0, 0 calc(100% - var(--tooth-lift)); mask-position: 0 0, 0 calc(100% - var(--tooth-lift)); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.st-menu .tab-sheet::before { content: ""; position: absolute; top: var(--perf-y); left: var(--perf-x); right: var(--perf-x); height: var(--perf-mark); pointer-events: none;
+  background-image: linear-gradient(to right, currentColor 0 var(--perf-mark), transparent var(--perf-mark)); background-size: var(--perf-pitch) 100%; background-repeat: repeat-x; }
+.st-menu a:focus-visible, .st-menu .tab:focus-visible { outline: .2vw solid var(--menu-ink); outline-offset: .2vw; }
+
+/* 14.12 SOUND TOGGLE (fixed bottom-right pill with sliding ball) */
+.st-sound { position: fixed; bottom: 1.4vw; right: 1.4vw; z-index: 101; width: 5.95vw; height: 2.72vw; font-size: 1.15vw; border-radius: 100vw; border: 1.5px solid var(--forest); background: #fff; color: var(--white-mist); transition: transform .75s var(--ease-out-soft) .7s, background-color .25s; }
+.st-sound[aria-pressed="true"] { background: var(--lime); color: var(--forest); }
+.st-sound svg { position: absolute; top: 50%; left: 77%; translate: -50% -50%; }
+.st-sound[aria-pressed="true"] svg { left: 23%; }
+.st-sound .ball { position: absolute; top: 50%; left: 23%; height: 86%; aspect-ratio: 1; translate: -50% -50%; transition: left .25s var(--ease-out-soft); }
+.st-sound[aria-pressed="true"] .ball { left: 77%; }
+.st-sound:focus-visible { outline: .2vw solid var(--forest); outline-offset: .2vw; }
+
+/* 14.13 FOOTER — pine sheet with lime ink, scalloped TOP bite, big arc-warped "STICK BY YOU", footer nav with rolling-letter hover, physics balls */
+.st-footer { --footer-paper: var(--pine); --footer-ink: var(--lime); --footer-gutter: 1vw; --footer-bite: var(--section-bite);
+  position: relative; z-index: 100; width: 100%; overflow-x: clip; margin-top: calc(var(--curve-depth) * -1); padding-top: var(--curve-depth);
+  background: var(--footer-paper); color: var(--footer-ink); font-family: var(--font-heading);
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--footer-bite); mask-image: linear-gradient(#000 0 0), var(--footer-bite);
+  -webkit-mask-size: 100% calc(100% - var(--curve-depth) + 1px), 100% var(--curve-depth); mask-size: 100% calc(100% - var(--curve-depth) + 1px), 100% var(--curve-depth);
+  -webkit-mask-position: 0 100%, 0 0; mask-position: 0 100%, 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.st-footer nav ul { display: flex; justify-content: space-between; align-items: flex-start; list-style: none; padding: 3.2vw var(--footer-gutter) 0; }
+.st-footer-link { display: flex; flex-direction: column; align-items: center; gap: .62vw; color: inherit; text-decoration: none; font-size: var(--fs-footer-link); font-weight: 800; line-height: 1; letter-spacing: -.05vw; }
+.st-footer-link .label { display: flex; align-items: flex-end; transition: translate .4s var(--ease-pop); }
+.st-footer-link:hover .label, .st-footer-link:focus-visible .label { translate: 0 -.4vw; }
+.st-footer-link .dot { width: .62vw; height: .62vw; border-radius: 50%; background: currentColor; }
+@media (hover: hover) { .st-footer-link:hover .label .char { animation: footer-link-roll .45s calc(var(--i) * 35ms); } }
+.st-footer .headline { text-align: center; padding-top: 2.4vw; font-size: var(--fs-footer-head); font-weight: 800; line-height: .73; letter-spacing: 0; }
+.st-footer .clip { margin: -.2em -.12em 0; padding: .2em .12em 0; }
+.st-footer .legal { position: absolute; z-index: 42; left: 50%; bottom: 1.6vw; transform: translate(-50%); white-space: nowrap; background: var(--forest-3); color: var(--footer-ink); border-radius: .556vw; padding: .347vw; font-family: var(--font-body); font-size: var(--fs-legal); font-weight: 500; line-height: 1; }
+.st-ball { position: absolute; display: grid; place-items: center; border-radius: 50%; user-select: none; touch-action: none; will-change: transform; background: var(--ball-colour); color: var(--ball-ink); text-decoration: none; }
+.st-ball::before { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .2; pointer-events: none; background: var(--paper-texture) 50% / 600px; }
+.st-ball:focus-visible { outline: .25vw solid var(--footer-ink); outline-offset: .3vw; }
+
+/* 14.14 CONVEYOR PILLS (about page marquee) — rounded-full capsules of photo / text on pine belt */
+.st-pill { --pill-h: 13.567vw; height: var(--pill-h); background: var(--forest); overflow: hidden; }
+.st-pill > img { width: 100%; height: 100%; object-fit: cover; }
+.st-pill--sm  { border-radius: 100%; width: 13.567vw; }
+.st-pill--med { border-radius: var(--pill-h); width: 35.278vw; }
+.st-pill--xl  { border-radius: var(--pill-h); width: 51.528vw; }
+.st-pill--xxl { border-radius: var(--pill-h); width: 69.028vw; }
+.st-pill--text { display: flex; justify-content: center; align-items: center; padding-inline: 3.472vw; color: var(--lime); }
+.st-belt { display: flex; align-items: center; gap: 1.5vw; width: max-content; translate: var(--x, 0vw) 0; will-change: translate; }
+
+/* 14.15 STICK ROW — "Make it stick": big organic photo + forest card, rounded 12vw */
+.st-stick { --stick-pad-x: 8.935vw; --stick-pad-y: 9.375vw; --stick-radius: var(--r-stick); --stick-tilt: 2.966deg; --stick-shot: 40.139vw; --stick-card-h: 42.222vw; --stick-gap: 1.157vw; --stick-bg: var(--lime); --stick-card-bg: var(--forest); --stick-ink: var(--lime);
+  position: relative; width: 100%; background: var(--stick-bg); padding: var(--stick-pad-y) var(--stick-pad-x) calc(var(--stick-pad-y) + var(--curve-depth)); }
+.st-stick .row { position: relative; display: grid; grid-template-columns: var(--stick-shot) 1fr; gap: var(--stick-gap); align-items: center; }
+.st-stick .shot { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1; border-radius: var(--stick-radius); transform: rotate(var(--stick-tilt)); box-shadow: .22vw .32vw var(--drop-blur) var(--drop-ink); }
+.st-stick .card { display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; height: var(--stick-card-h); padding: 4.236vw 2vw 3.819vw; border-radius: var(--stick-radius); background: var(--stick-card-bg); color: var(--stick-ink); }
+.st-stick .headline { font-size: var(--fs-stick); font-weight: 800; line-height: .83; letter-spacing: -.185vw; }
+
+/* 14.16 PROP SPRINGS: the site's "powers" accordion cards (open/shut heights tween with scroll) */
+.st-power { --pow-bg: var(--lime); --pow-ink: var(--forest); --pow-card-bg: var(--pine-3); --pow-card-rest: var(--lime-dim); --pow-card-ink: var(--lime);
+  --pow-open-h: min(calc(var(--screen-lg) * .5), 26.667vw); --pow-shut: .6; --pow-radius: calc(var(--pow-open-h) * .2604); --pow-card-w: calc(var(--pow-open-h) * 1.02); }
+.st-power .slot { width: var(--pow-card-w); border-radius: var(--pow-radius); overflow: hidden; position: relative; }
+.st-power .card { background: var(--pow-card-rest); } .st-power .card::before { content: ""; position: absolute; inset: 0; background: var(--pow-card-bg); opacity: var(--pow-fill, 0); }
+.st-power .title { font-family: var(--font-heading); font-weight: 800; font-size: calc(var(--pow-open-h) * .19); line-height: .82; letter-spacing: -.012em; color: var(--pow-card-ink); text-align: center; }
+.st-power .copy { font-family: var(--font-body); font-weight: 700; font-size: calc(var(--pow-open-h) * .043); line-height: 1.2; max-width: 24ch; text-align: center; text-wrap: balance; color: var(--pow-card-ink); }
+
+/* 14.17 HAND NOTE — handwritten label inside a drawn L-bracket ("clickme!"). Ink = --hand-ink; SVG rules animate via stroke-dashoffset */
+.hand-note { --hand-w: 25vw; --hand-ink: var(--lime); position: absolute; pointer-events: none; width: var(--hand-w); height: calc(var(--hand-w) * .6875); }
+.hand-note .hand-ink { position: absolute; top: calc(var(--hand-w) * .2119 + var(--note-indent-y)); left: calc(var(--hand-w) * .1447 + var(--note-indent-x));
+  font-family: var(--font-note), cursive; font-weight: 400; font-size: var(--note-fs); line-height: var(--note-lh); text-transform: lowercase; white-space: nowrap; color: var(--hand-ink); transform-origin: 0 0; transform: rotate(353deg); }
+.hand-note .hand-rule { position: absolute; max-width: none; overflow: visible; }
+.hand-note .hand-rule path { fill: none; stroke: var(--hand-ink); stroke-linecap: round; stroke-width: calc(10 * tan(atan2(var(--note-rule), var(--note-bow)))); }
+
+/* 14.18 CUSTOM CURSOR (pointer:fine only) — a hand-drawn arrow follows the mouse with lag; swaps to pointer-hand over links, I-beam over text */
+html.has-cursor, html.has-cursor * { cursor: none; }
+.cursor-arrow { position: fixed; top: 0; left: 0; z-index: 9999; width: 48px; height: 52px; pointer-events: none; will-change: transform;
+  background: url(/assets/new-cursor.svg) 50% / contain no-repeat; filter: drop-shadow(0 1px 1.5px #00000073); translate: -11.2px -12px; transform-origin: 11.2px 12px; }
+/* hotspots: arrow {48×52, hx 11.2 hy 12} · pointer {46.4×49.6, hx 13.3 hy 6.3} · type {25.6×40.8, hx 12.8 hy 20.4} */
+
+/* 14.19 STICKER SHADOWS / UI DOTS */
+.dotted-rule { height: .208vw; background-image: linear-gradient(to right, currentColor 0 .208vw, transparent .208vw); background-size: .417vw 100%; background-repeat: repeat-x; }
+.perf-rule-v { width: .2vw; background-image: radial-gradient(circle, currentColor 42%, #0000 45%); background-size: 100% .35vw; background-repeat: repeat-y; }
+
+/* 14.20 INDEX FILTER TABS (news): giant condensed word + tiny count superscript; off colour #1a5211, on lime-ink */
+.st-tab { display: flex; align-items: flex-start; gap: .55vw; width: 100%; padding: 0 0 .694vw; color: var(--pine-5); text-align: left; transition: color .3s; }
+.st-tab:hover, .st-tab:focus-visible, .st-tab[data-on] { color: var(--lime-ink); }
+.st-tab .label { display: flex; align-items: flex-end; font-family: var(--font-heading); font-weight: 800; font-size: 6.25vw; line-height: .7; letter-spacing: -.188vw; }
+.st-tab .count { align-self: flex-start; margin-top: .3vw; font-family: var(--font-heading); font-weight: 800; font-size: 1.111vw; line-height: 1; letter-spacing: .04em; }
+
+/* 14.21 SHARE BUTTONS / BACK LINK (article) */
+.st-share { display: grid; place-items: center; width: 4.306vw; height: 4.306vw; background: var(--paper-btn); color: var(--pine-3); border: 0; border-radius: var(--r-btn-sq); font-size: 1.667vw; transition: background .3s, color .3s; }
+.st-share:hover, .st-share:focus-visible, .st-share[data-copied] { background: var(--pine-3); color: var(--paper); }
+.st-back { display: flex; align-items: center; gap: 1.667vw; height: 4.306vw; padding-left: 1.667vw; border: 1px dashed var(--paper-rule); border-radius: var(--r-btn-sq); color: inherit; text-decoration: none; font-family: var(--font-heading); font-weight: 800; font-size: max(13px, 1.111vw); letter-spacing: .02em; }
+.st-back svg { width: 1.597vw; height: 1.597vw; transition: transform .4s var(--ease-pop); } .st-back:hover svg { transform: translate(-.3vw); }
+
+/* 14.22 STORY TITLE — title with dotted notebook rules behind each line (6 lines) */
+.st-story-title { --story-line: var(--h2-line); --story-dot: 6px; --story-dash: 3px; --story-dash-h: 1px; --story-dash-ink: var(--paper-rule); --story-rules: 6; --story-rule-gap: .02em; position: relative; isolation: isolate; font-size: var(--h2-size); line-height: var(--story-line); letter-spacing: var(--h2-track); }
+.st-story-title::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: var(--story-rule-gap); height: calc(var(--story-rules) * var(--story-line)); pointer-events: none;
+  background-image: linear-gradient(to right, var(--story-dash-ink) var(--story-dash), transparent 0); background-size: var(--story-dot) 100%;
+  -webkit-mask: linear-gradient(transparent calc(100% - var(--story-dash-h)), #000 0) 0 0 / 100% var(--story-line); mask: linear-gradient(transparent calc(100% - var(--story-dash-h)), #000 0) 0 0 / 100% var(--story-line); }
+
+/* 14.23 SIBLING CARD — lime square with product floating; on hover shrinks product to .74 and slides up a pine colour-swatch drawer */
+.st-sib { --sib-bg: var(--pine); --sib-card-bg: var(--lime-bright); --sib-radius: var(--r-sib); position: relative; aspect-ratio: 1; border-radius: var(--sib-radius); background: var(--sib-card-bg); }
+.st-sib .face { position: absolute; inset: 15%; width: 70%; height: 70%; object-fit: contain; transform-origin: 50% 0; transition: scale .3s; }
+.st-sib .drawer { position: absolute; left: 6.7%; right: 6.7%; bottom: 6.5%; height: 24.9%; display: flex; align-items: center; padding-left: 7%; opacity: 0; translate: 0 18%; pointer-events: none; border-radius: calc(var(--sib-radius) * 2); background: var(--sib-bg); transition: opacity .28s, translate .28s; }
+@media (hover: hover) { .st-sib:hover .face { scale: .74; } .st-sib:hover .drawer { opacity: 1; translate: 0; } }
+.st-sib[data-open] .face { scale: .74; } .st-sib[data-open] .drawer { opacity: 1; translate: 0; }
+.st-dot { aspect-ratio: 1; width: 6.7%; border-radius: 50%; flex: none; } .st-dot + .st-dot { margin-left: 5.4%; }
+
+/* 14.24 ROLL ORBIT NAV — product rolls on a dashed circular path; active roll gets a pastel ring that scales from 0 */
+.rail-track { position: absolute; top: 50%; left: 50%; width: var(--orbit-d, 16.366vw); height: var(--orbit-d, 16.366vw); transform: translateY(-50%); opacity: 0; transition: opacity .4s; }
+.rail-track.is-ready { opacity: 1; }
+.rail-track::before { content: ""; position: absolute; inset: 0; border: 2px dashed var(--path-line); border-radius: 50%; pointer-events: none; }
+.rail-track button { position: absolute; top: 50%; left: 50%; width: var(--roll-size, 7vw); height: var(--roll-size, 7vw); }
+.rail-track button img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; transition: transform .45s var(--ease-pop); }
+.rail-track button:not(.is-active):hover img, .rail-track button:not(.is-active):focus-visible img { transform: rotate(8deg); }
+.rail-track .roll-ring { position: absolute; z-index: 0; inset: calc(var(--roll-size, 7vw) * -.12); border-radius: 100%; background: var(--ring); opacity: 0; transform: scale(0); pointer-events: none; }
+.rail-track button:focus-visible { outline: 3px solid #fff; outline-offset: calc(var(--roll-size, 7vw) * .12 + 4px); border-radius: 100%; }
+
+/* 14.25 WAVE BAND — a tilted (-3.5deg) lime tape band across the viewport carrying forest condensed text (SVG textPath, band stroke 190px, grain @ .2) */
+.wave-band { position: relative; width: 100%; height: 16.875vw; margin-top: -16.875vw; overflow-x: clip; }
+.wave-band svg { position: absolute; top: 0; left: -5vw; z-index: 11; width: calc(100% + 10vw); max-width: none; aspect-ratio: 1760 / 540; transform: rotate(-3.5deg); }
+.wave-band .band-tape { stroke: var(--lime); stroke-width: 190px; fill: none; }
+.wave-band .band-text { font-family: var(--font-heading); font-weight: 800; font-size: 155px; letter-spacing: .02em; fill: var(--forest); }
+
+/* ---------- 15. KEYFRAMES ---------- */
+
+/* Footer / link per-letter roll: each letter exits up, wraps from below, with different easings in/out. stagger = --i × 35ms */
+@keyframes footer-link-roll {
+  0%     { animation-timing-function: cubic-bezier(.55,0,.85,.4); transform: translateY(0); }
+  50%    { transform: translateY(-130%); }
+  50.01% { animation-timing-function: cubic-bezier(.15,.6,.45,1); transform: translateY(130%); }
+  to     { transform: translateY(0); }
+}
+/* Power-mark "drop & squash" — 2s linear, baked spring (sampled from the site's 120-keyframe curve).
+   transform-origin is the SVG pivot (197.938px 182.651px) — keep if you reuse the same art. */
+@keyframes powers-mark-fade { 0% { opacity: 1; } to { opacity: 0; } }
+@keyframes powers-mark-drop {
+  0%     { transform: translateY(-96px)  scale(1,1); }
+  11.67% { transform: translateY(-7.9px) scale(1,1); }
+  12.61% { transform: translateY(4px)    scale(1,1); }          /* impact */
+  13.33% { transform: translateY(.3px)   scale(1.089,.911); }
+  14.23% { transform: translateY(0)      scale(1.2,.8); }       /* max squash */
+  23.33% { transform: translateY(-5.3px) scale(1.125,.875); }
+  33.33% { transform: translateY(-3.6px) scale(1.043,.957); }
+  40%    { transform: translateY(-4.1px) scale(.995,1.005); }   /* tiny rebound */
+  63.33% { transform: translateY(-4px)   scale(1,1); }
+  to     { transform: translateY(-4px)   scale(1,1); }
+}
+.powers-mark-jump { transform-origin: 0 0; opacity: 0; transform: translateY(-4px); }
+[data-mark="go"]  .powers-mark-jump { opacity: 1; animation: 2s linear both powers-mark-drop; }
+[data-mark="out"] .powers-mark-jump { animation: powers-mark-fade .28s linear 1 both; }
+
+/* Marquee for conveyor (if you don't use GSAP) */
+@keyframes st-belt { from { translate: 0 0; } to { translate: -50% 0; } }
+
+/* Sticker-in: pop with overshoot (used for buttons and chips on reveal, "back.out(1.4)" ≈ this) */
+@keyframes st-pop { 0% { opacity: 0; transform: scale(.86); } 70% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+.st-pop { animation: st-pop .7s var(--ease-pop) both; }
+
+/* ---------- 16. REDUCED MOTION ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .char, .body-rise { transform: none !important; }
+  .st-explore::before, .st-explore:hover::after, .st-explore .arrow svg, .st-cta .disc, .st-cta .label,
+  .st-menu .thumb, .st-menu .thumb img, .st-menu .arrow svg, .st-footer-link .label { transition: none !important; }
+  .powers-mark-jump, [data-mark] .powers-mark-jump { animation: none !important; opacity: 1; }
+  .peel { --peel: 0; }
+  .site-preloader { display: none; }
+}
