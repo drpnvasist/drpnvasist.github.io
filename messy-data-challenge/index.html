@@ -546,5 +546,67 @@ async function copyImg(){const p=pngBlob();
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)close()});
  let seen=null;try{seen=localStorage.getItem('mdc-howto-seen')}catch(e){}if(!seen)open()})();
 </script>
+<style>
+.lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:140px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:#2a0000b3;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:auto}
+body.locked .hero,body.locked .navbar{z-index:21}
+.lock .card{width:min(520px,100%);background:#f7f0e4;color:#020202;padding:30px 30px 26px;box-shadow:0 30px 80px -20px #000a;animation:wipe .8s var(--e-expo) both}
+.lock .kick{font:400 italic 17px/1 var(--serif);color:#c2410c;margin:0 0 8px}
+.lock h2{font-size:clamp(34px,5vw,52px);color:#020202}
+.lock p{margin:14px 0 0;font-size:15.5px;line-height:1.5;color:#2a1a14}
+.lock form{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.lock label{flex:1 1 100%;font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;color:#6a3a2a}
+.lock input{flex:1 1 200px;min-height:48px;padding:0 14px;border:1.5px solid #020202;background:#fff;color:#020202;font:400 20px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;border-radius:0}
+.lock input:focus-visible{outline:3px solid #f85e34;outline-offset:2px}
+.lock .btn{--ink:#020202;--bg:#f7f0e4}
+.lock .err{min-height:1.4em;margin:10px 0 0;font-size:14px;font-weight:600;color:#ce1f1a}
+.lock .contact{margin-top:18px;padding-top:16px;border-top:1px solid #d9c8ae}
+.lock .contact a{color:#c2410c;font-weight:600;text-underline-offset:3px}
+.lock .mail{display:block;margin-top:4px;font-size:14px;color:#6a3a2a;user-select:all}
+.lock.shake .card{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media(max-width:640px){.lock{padding-top:120px}.lock .card{padding:22px 18px}}
+</style>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="card">
+ <p class="kick">Access code needed</p>
+ <h2 id="lkT">Unlock this challenge</h2>
+ <p>Enter the code your instructor gave you to start.</p>
+ <form id="lkF" autocomplete="off">
+  <label for="lkC">Access code</label>
+  <input id="lkC" name="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" required>
+  <button class="btn pri" type="submit">Unlock</button>
+ </form>
+ <p class="err" id="lkE" role="alert"></p>
+ <p class="contact">If you are interested in using this challenge in your class, reach out to me at <a href="mailto:drpnvasist@gmail.com?subject=Messy%20Data%20Challenge">drpnvasist@gmail.com</a>.</p>
+</div></div>
+<script>
+(()=>{
+ /* SHA-256 of the access code (upper case). The code itself is not stored in the page. */
+ const CODE_HASH='975e189fdda501d99a6c42a6d35e75f251d2ba10210179f84a7b6c48bd07f101',KEY='mdc-unlocked';
+ const L=document.getElementById('lock'),F=document.getElementById('lkF'),C=document.getElementById('lkC'),E=document.getElementById('lkE'),M=document.querySelector('main');
+ const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+ /* plain-JS SHA-256, used where the browser's built-in one is unavailable */
+ const sha256js=bytes=>{const K=[],H=[];let n=2,c=0;const fr=x=>(x-(x|0))*4294967296|0;
+  while(c<64){let p=true;for(let f=2;f*f<=n;f++)if(n%f===0){p=false;break}if(p){if(c<8)H[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+  const l=bytes.length,m=new Uint8Array(((l+9+63)>>6)<<6);m.set(bytes);m[l]=128;const bl=l*8;m[m.length-4]=bl>>>24;m[m.length-3]=bl>>>16;m[m.length-2]=bl>>>8;m[m.length-1]=bl;
+  const r=(x,k)=>x>>>k|x<<(32-k),W=new Array(64);
+  for(let i=0;i<m.length;i+=64){for(let t=0;t<16;t++)W[t]=m[i+t*4]<<24|m[i+t*4+1]<<16|m[i+t*4+2]<<8|m[i+t*4+3];
+   for(let t=16;t<64;t++){const a=W[t-15],b=W[t-2];W[t]=(W[t-16]+(r(a,7)^r(a,18)^a>>>3)+W[t-7]+(r(b,17)^r(b,19)^b>>>10))|0}
+   let[a,b,cc,d,e,f,g,h]=H;
+   for(let t=0;t<64;t++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+(e&f^~e&g)+K[t]+W[t])|0,t2=((r(a,2)^r(a,13)^r(a,22))+(a&b^a&cc^b&cc))|0;h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=b;b=a;a=(t1+t2)|0}
+   H[0]=H[0]+a|0;H[1]=H[1]+b|0;H[2]=H[2]+cc|0;H[3]=H[3]+d|0;H[4]=H[4]+e|0;H[5]=H[5]+f|0;H[6]=H[6]+g|0;H[7]=H[7]+h|0}
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')};
+ const sha=async s=>{const u=new TextEncoder().encode(s);if(window.crypto&&crypto.subtle)try{return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',u)))}catch(e){}return sha256js(u)};
+ const lock=on=>{L.hidden=!on;document.body.classList.toggle('locked',on);if(M)M.inert=on};
+ let ok=false;try{ok=localStorage.getItem(KEY)===CODE_HASH}catch(e){}
+ lock(!ok);
+ if(!ok){const hd=document.getElementById('howto');if(!hd||hd.hidden)C.focus({preventScroll:true});
+  const go=document.getElementById('htGo');if(go)go.addEventListener('click',()=>setTimeout(()=>C.focus({preventScroll:true}),0))}
+ F.addEventListener('submit',async e=>{e.preventDefault();E.textContent='';
+  const v=C.value.trim().toUpperCase();if(!v)return;
+  let h='';try{h=await sha(v)}catch(err){E.textContent='This browser could not check the code. Try another browser.';return}
+  if(h===CODE_HASH){try{localStorage.setItem(KEY,CODE_HASH)}catch(err){}lock(false)}
+  else{E.textContent="That code didn't work. Check it and try again.";L.classList.remove('shake');void L.offsetWidth;L.classList.add('shake');C.select()}});
+})();
+</script>
 </body>
 </html>
