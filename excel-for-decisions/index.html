@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel for Decisions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab workbook for executive students, calm and exact
+   IDEA the spreadsheet itself, with a briefing sheet beside it like an analyst's desk
+   PICTURE the live grid, large, with the active task's cells marked in orange
+   COLOUR sky field header, white ground, ink navy, orange for the cell you are working on, green for done
+   TYPE Outfit for titles, Inter for text, IBM Plex Mono for formulas
+   LAYOUT laptop: briefing | grid | function library; phone: briefing, grid, library stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e4edf7);--mute:light-dark(#4b5d73,#9fb3c8);--sky:light-dark(#4fb3e8,#15486e);--skyink:light-dark(#0b2236,#f2f8fd);--panel:light-dark(#f2f7fb,#0f2036);--line:light-dark(#d3e1ed,#243a57);--given:light-dark(#f7fafc,#0e1c30);--acc:#ff7a1a;--accsoft:light-dark(#fff1e6,#3a2414);--ok:light-dark(#12805c,#4cc79a);--oksoft:light-dark(#e6f4ee,#12352a);--bad:light-dark(#b42318,#ff8a80);--sel:light-dark(#1f6fd1,#6fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sky);color:var(--skyink);padding:18px 0 0}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.top h1{font-size:clamp(26px,3vw,36px);line-height:1.05}
+.top p{margin:4px 0 0;font-size:15px;opacity:.9}
+.tourbtn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600;margin-bottom:6px}
+.homebtn{display:inline-flex;align-items:center;gap:8px;text-decoration:none}.homebtn svg{width:15px;height:15px}
+.tourbtn:focus-visible{outline:2px solid var(--bg);outline-offset:2px}
+.wsnav{display:flex;gap:4px;flex-wrap:wrap;max-width:1240px;margin:14px auto 0;padding:0 max(16px,3vw)}
+.wsnav button{flex:none;white-space:nowrap;border:0;background:color-mix(in srgb,var(--bg) 35%,transparent);border-radius:10px 10px 0 0;padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--skyink)}
+.wsnav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+.wsnav .n{font-family:Outfit;font-weight:700;font-size:17px}
+.wsnav svg{width:14px;height:14px}
+.wsnav .tick{color:var(--ok)}
+</style>
+<header class="top">
+  <div class="row">
+    <div><h1>Excel for decisions</h1><p>Ask the AI, check it with Excel, then make the call.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="tourbtn homebtn" href="https://drpnvasist.com" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5 8 2.5l6 5V14h-4v-4H6v4H2z" fill="currentColor"/></svg>Home</a><button class="tourbtn" data-instr>Instructions</button><button id="tourbtn" class="tourbtn">Take the tour</button></div>
+  </div>
+  <nav class="wsnav" id="wsnav" aria-label="Worksheets"></nav>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:340px minmax(0,1fr) 300px;max-width:1600px;margin:0 auto;height:calc(100vh - 150px);min-height:620px}
+.app>section{overflow:auto;border-right:1px solid var(--line)}
+.app>section:last-child{border-right:0}
+.brief{padding:18px 18px 28px;background:var(--panel)}
+.brief h2{font-size:24px;line-height:1.1;margin-bottom:8px}
+.brief .prob{margin:0 0 16px;color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.step{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.step>button.head{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;cursor:pointer;min-height:44px}
+.step .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 13px Outfit,Inter,sans-serif;background:var(--panel);border:1px solid var(--line)}
+.step.done .num{background:var(--ok);border-color:var(--ok);color:#fff}
+.step.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.step .t{font-weight:600}
+.step .body{padding:0 12px 12px;display:grid;gap:10px}
+.task{margin:0}
+.modes{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.modes button{flex:1;border:0;background:transparent;padding:8px;min-height:40px;font-size:14px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:500}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 85%,var(--sel))}
+.btn:hover{border-color:var(--ink)}
+.btn:focus-visible,.modes button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.msg{font-size:14px;padding:8px 10px;border-radius:8px}
+.msg.ok{background:var(--oksoft);color:var(--ok)}
+.msg.bad{background:var(--accsoft);color:var(--bad)}
+.msg.info{background:var(--panel);color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.prompt{font-size:15px;line-height:2.1;margin:0}
+.prompt select{border:1px solid var(--acc);border-radius:6px;background:var(--accsoft);padding:2px 4px;font-size:14px;max-width:100%}
+.ai{border:1px dashed var(--line);border-radius:8px;padding:10px;display:grid;gap:8px;background:var(--panel)}
+.ai code{display:block;overflow-wrap:anywhere;font-size:13px}
+.ai small{color:var(--mute)}
+.nm{display:grid;gap:6px}
+.nm label{font-size:13px;color:var(--mute)}
+.nm input{border:1px solid var(--line);border-radius:6px;padding:8px;font-size:15px;background:var(--bg)}
+.dec{margin-top:16px;border-top:2px solid var(--ink);padding-top:14px}
+.dec h3{font-size:19px;margin-bottom:6px}
+.dec label{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer}
+.dec label:hover{background:var(--bg)}
+.dec input{margin-top:4px;width:18px;height:18px;flex:none}
+.reset{margin-top:18px;font-size:13px}
+</style>
+
+<style>
+.sheet{display:flex;flex-direction:column;min-height:0}
+.bar{display:grid;grid-template-columns:70px auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.bar .addr{font:500 14px "IBM Plex Mono",monospace;text-align:center;border:1px solid var(--line);border-radius:6px;padding:7px 4px}
+.bar .fx{font:italic 600 15px Outfit,Inter,sans-serif;color:var(--mute)}
+.bar input{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:15px "IBM Plex Mono",monospace;background:var(--bg);width:100%}
+.bar input:focus{border-color:var(--sel);outline:none}
+.bar .ok,.bar .no{border:1px solid var(--line);background:var(--bg);border-radius:6px;width:36px;height:36px}
+.barnote{padding:0 10px 6px;font-size:13px;color:var(--mute);min-height:6px}
+.barnote.err{color:var(--bad)}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;background:transparent;padding:8px 14px;min-height:40px;border-bottom:3px solid transparent;font-weight:500;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.gwrap{overflow:auto;flex:1;min-height:300px;position:relative;user-select:none}
+table.g{border-collapse:separate;border-spacing:0;font-size:13.5px}
+.g th,.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:28px;padding:0 6px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.g thead th{position:sticky;top:0;background:var(--panel);z-index:2;font:500 12px Inter;color:var(--mute);min-width:84px;cursor:pointer}
+.g tbody th{position:sticky;left:0;background:var(--panel);z-index:1;font:500 12px Inter;color:var(--mute);min-width:36px;text-align:center}
+.g thead th:first-child{left:0;z-index:3;min-width:36px}
+.g td{background:var(--bg);cursor:cell}
+.g td.gv{background:var(--given)}
+.g tr.h td.gv{font-weight:600}
+.g td.n{text-align:right;font-variant-numeric:tabular-nums}
+.g td.sp{background:color-mix(in srgb,var(--sel) 6%,var(--bg))}
+.g td.f{background:color-mix(in srgb,var(--sel) 9%,var(--bg))}
+.g td.tg{box-shadow:inset 0 0 0 2px var(--acc)}
+.g td.e{color:var(--bad)}
+.g td.s{box-shadow:inset 0 0 0 2px var(--sel)}
+.pivot{padding:12px;display:grid;gap:12px;align-content:start}
+.pcfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pcfg label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.pcfg select{border:1px solid var(--line);border-radius:6px;padding:7px;background:var(--bg);font-size:14px}
+.ptab{overflow:auto}
+.ptab table{border-collapse:collapse;font-size:14px}
+.ptab th,.ptab td{border:1px solid var(--line);padding:6px 10px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ptab th{background:var(--panel);font-weight:600}
+.ptab th:first-child,.ptab td:first-child{text-align:left}
+.ptab tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+</style>
+
+<style>
+
+.panel{border-bottom:1px solid var(--line);padding:12px 14px;display:grid;gap:10px;background:var(--bg);max-height:56vh;overflow:auto;flex:none}
+.panel h3{font-size:18px}
+.sides{display:flex;gap:6px;flex-wrap:wrap}
+.sides button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:40px;font-weight:500;display:flex;gap:8px;align-items:center}
+.sides button .dot{width:12px;height:12px;border-radius:3px}
+.sides button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot.a{background:var(--acc)}.dot.x{background:var(--sel)}
+.lbl2{font-size:13px;font-weight:600;color:var(--mute);margin:0}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 10px;min-height:34px;font:500 13px "IBM Plex Mono",monospace}
+.fchips button[aria-pressed=true]{background:var(--sel);color:#fff;border-color:var(--sel)}
+.cands{display:grid;gap:4px}
+.cands label{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font:13px/1.45 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.cands label:hover{border-color:var(--sel)}
+.cands input{margin-top:3px;flex:none}
+.aiwrote{font-size:13px;color:var(--mute);margin:0;overflow-wrap:anywhere}
+.g td.ca{background:color-mix(in srgb,var(--acc) 10%,var(--bg));cursor:pointer}
+.g td.cx{background:color-mix(in srgb,var(--sel) 9%,var(--bg));cursor:pointer}
+.g td.act{box-shadow:inset 0 0 0 2px var(--ink)}
+.stat{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.stat b{font-weight:600}
+.stat .y{color:var(--ok)}.stat .n{color:var(--bad)}
+.pv2{display:grid;gap:16px}
+.pv2 h4{margin:0 0 6px;font:600 15px Outfit,Inter,sans-serif;display:flex;gap:8px;align-items:center}
+.taskbox{border-left:4px solid var(--acc);background:var(--accsoft);padding:8px 10px;border-radius:0 8px 8px 0}
+.taskbox .task{font-weight:500;margin-top:2px}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.todo li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:center;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.todo li>span{font-size:12.5px;font-weight:600;color:var(--mute)}
+.todo .y{color:var(--ok)}.todo .n{color:var(--bad)}
+.link{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+.link:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.link .dot{width:10px;height:10px;border-radius:2px;flex:none}
+.ptask{margin:0;font-size:15px}
+.btn:disabled{opacity:.5;cursor:not-allowed;background:var(--panel);border-color:var(--line);color:var(--mute)}
+.tour-block{position:fixed;inset:0;z-index:50}
+.tour-spot{position:fixed;z-index:51;border-radius:10px;box-shadow:0 0 0 3px var(--acc),0 0 0 9999px rgba(8,18,32,.6);pointer-events:none;transition:all .2s}
+.tour-card{position:fixed;z-index:52;background:var(--bg);color:var(--ink);border-radius:12px;padding:16px;display:grid;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.tour-card h3{font-size:19px}
+.tour-card p{margin:0;font-size:14.5px}
+.mback{position:fixed;inset:0;z-index:60;background:rgba(8,18,32,.55);display:grid;place-items:center;padding:16px}
+.mdl{background:var(--bg);color:var(--ink);border-radius:16px;max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px;display:grid;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.mdl.res{max-width:760px}
+.mhead h2{font-size:28px;line-height:1.1}
+.mdl section h3{font-size:17px;margin-bottom:4px}
+.mdl section p{margin:0 0 6px}
+.ilist{margin:0;padding-left:20px;display:grid;gap:6px}
+.mfoot{justify-content:flex-end;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.mfoot .hint{flex:1;font-size:13px}
+.nm1{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.nm1 input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:var(--bg);max-width:360px}
+.ecard-wrap canvas,.ecard-img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+.hb{width:100%;flex-wrap:nowrap}.hb .walk{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}.walk svg{width:12px;height:12px}.hb #reset{flex:none;min-height:40px}
+.wkcard{position:fixed;z-index:55;right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:grid;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.wkcard p{margin:0;font-size:15px;line-height:1.5}
+.wkcard code{overflow-wrap:anywhere;font-size:13px;background:color-mix(in srgb,var(--bg) 14%,transparent);padding:1px 4px;border-radius:4px}
+.wkcard .lbl2{color:inherit;opacity:.75}
+.wkcard .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.wkcard .btn.pri{background:var(--bg);border-color:var(--bg);color:var(--ink)}
+.wkhead{display:grid;gap:6px}
+.wkbar{height:4px;background:color-mix(in srgb,var(--bg) 20%,transparent);border-radius:4px;overflow:hidden}
+.wkbar span{display:block;height:100%;background:var(--acc)}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 4px var(--acc)}}
+.flash{animation:flash 1.6s ease 2}
+.lockf{display:flex;gap:8px;flex-wrap:wrap}
+.lockf input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;text-transform:uppercase;letter-spacing:.06em;background:var(--bg)}
+.lockcontact{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.lockcontact a{color:var(--sel);font-weight:500}
+.lib{padding:16px}
+.lib h2{font-size:19px;margin-bottom:4px}
+.lib>p{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 11px;min-height:36px;font:500 13px "IBM Plex Mono",monospace}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;background:var(--panel)}
+.card h3{font:600 18px "IBM Plex Mono",monospace}
+.card p{margin:0;font-size:14px}
+.card .syn{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;overflow-wrap:anywhere}
+.card dl{margin:0;display:grid;gap:6px;font-size:13.5px}
+.card dt{font:500 13px "IBM Plex Mono",monospace}
+.card dd{margin:0 0 0 10px;color:var(--mute)}
+.card .lbl{font-size:12.5px;font-weight:600;color:var(--mute)}
+.card .ex{font-size:13px;overflow-wrap:anywhere}
+.lock{max-width:440px;margin:60px auto;padding:28px;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:grid;gap:12px;text-align:left}
+.lock h2{font-size:26px}
+.lock form{display:flex;gap:8px;flex-wrap:wrap}
+.lock input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;text-transform:uppercase;letter-spacing:.06em;background:var(--bg)}
+@media (max-width:1180px){.app{grid-template-columns:320px minmax(0,1fr);height:auto}.app>section{max-height:none}.app>.lib{grid-column:1/-1;border-top:1px solid var(--line)}.sheet{height:calc(100vh - 150px);min-height:560px}.brief{max-height:calc(100vh - 150px);overflow:auto}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.brief{max-height:none}.sheet{height:75vh;border-top:1px solid var(--line)}.app>section{border-right:0}.bar{grid-template-columns:56px minmax(0,1fr) auto}.bar .fx{display:none}}
+</style>
+<style>
+.app{display:block;height:auto;min-height:0;max-width:1240px;padding:0 max(16px,3vw) 8px}
+.intro{display:grid;gap:14px;padding:20px 0 6px}
+.q h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;margin:2px 0 6px}
+.q p{margin:0;color:var(--mute)}
+.introgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.how{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);display:grid;gap:8px;justify-items:start}
+.how ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.how li{display:flex;align-items:center;gap:8px}
+.sw.c{background:var(--ok)}
+@media (max-width:860px){.introgrid{grid-template-columns:minmax(0,1fr);gap:12px}}
+.stepper{display:flex;flex-wrap:wrap;gap:6px}
+.pill{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px 6px 6px;min-height:44px;font-weight:500;white-space:nowrap}
+.pill .pn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font:600 13px Outfit,Inter,sans-serif}
+.pill .pn svg{width:12px;height:12px}
+.pill.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pill.done .pn{background:var(--ok);color:#fff}
+.dpill{border-style:dashed}
+
+.btn.small{min-height:34px;padding:4px 10px;font-size:13px}
+.work{display:grid;gap:14px;padding:8px 0 20px}
+.stephead h2{font-size:clamp(20px,2.2vw,26px);line-height:1.2;max-width:60ch;margin-top:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.box{align-content:start}
+.status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:15px;padding:12px 14px}
+.status .btn{flex:none}
+.app>section{border-right:0!important;overflow:visible!important}
+.steprow{display:flex;gap:12px;align-items:center}
+.steprow .stepper{flex:1}
+.steprow #reset{flex:none}
+table.g.fit{table-layout:fixed;width:100%}
+.g.fit th,.g.fit td{max-width:none;padding:0 5px}
+.g.fit tr.h td{white-space:normal;hyphens:auto;overflow-wrap:anywhere;text-overflow:clip;line-height:1.2;height:auto;padding:5px;vertical-align:bottom;font-size:12.5px}
+.g.fit td{font-size:13px}
+.sheetbox .gwrap{overflow-x:hidden}
+@media (max-width:700px){table.g.fit{min-width:640px}.sheetbox .gwrap{overflow-x:auto}.steprow{flex-wrap:wrap}}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;background:var(--bg)}
+.box h3{font-size:19px;display:flex;align-items:center;gap:10px}
+.b1{border-top:5px solid var(--acc)}.b2{border-top:5px solid var(--sel)}.b3{border-top:5px solid var(--ink);background:var(--panel)}
+.badge{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 14px Outfit,Inter,sans-serif;color:#fff;flex:none}
+.badge.a{background:var(--acc);color:#1b0d00}.badge.x{background:var(--sel)}.badge.c{background:var(--ink);color:var(--bg)}
+.badge.sm{width:20px;height:20px;font-size:11px;margin-right:6px;vertical-align:middle}
+.sub{margin:0;font-size:14.5px;color:var(--mute)}
+.fhelp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);font-size:14px}
+.fhelp summary{cursor:pointer}
+.fhelp .syn{margin:8px 0;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+.fhelp dl{margin:0 0 6px;display:grid;gap:2px}.fhelp dd{margin:0 0 4px 10px;color:var(--mute)}
+.fhelp p{margin:4px 0}.fhelp code{overflow-wrap:anywhere}
+table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--bg)}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.cmp th{font-weight:600;white-space:nowrap}
+.cmp td.lab{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.cmp td.m{white-space:nowrap;font-weight:600}.cmp .y{color:var(--ok)}.cmp .n{color:var(--bad)}
+.pv2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pv2 h4{margin:0 0 6px;font:600 15px Outfit,Inter,sans-serif;display:flex;align-items:center;gap:8px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}.sw.a{background:var(--acc)}.sw.x{background:var(--sel)}
+.decide label{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:6px;cursor:pointer}
+.decide input{margin-top:4px;width:18px;height:18px;flex:none}
+.dq{font-size:20px!important}
+.sheetbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;display:flex;flex-direction:column}
+.sbhead{padding:14px 16px 6px}.sbhead h2{font-size:20px}.sbhead p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.key{font-weight:600;padding:0 6px;border-radius:4px}.key.a{background:color-mix(in srgb,var(--acc) 22%,var(--bg))}.key.x{background:color-mix(in srgb,var(--sel) 18%,var(--bg))}
+.sheetbox .gwrap{max-height:420px;min-height:220px}
+.g td.act{box-shadow:inset 0 0 0 2px var(--ink)}
+@media (max-width:820px){.pair,.pv2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="app" id="app"></main>
+<p style="max-width:1240px;margin:0 auto;padding:10px max(16px,3vw) 24px;font-size:13px;color:var(--mute)">UrbanCart, its staff and all figures are sample data made up for this exercise. The AI answers are offline practice: each one is built from the prompt choices you make on this page, and no AI is called. Your work is saved in this browser only.</p>
+<script>
+// Excel-syntax formula engine: tokenizer, parser, evaluator, spills, fill-down shifting.
+const Eng = (() => {
+  class Err { constructor(e) { this.e = e } }
+  class Arr { constructor(a) { this.a = a } }
+  class Rng { constructor(sh, r1, c1, r2, c2) { Object.assign(this, { sh, r1, c1, r2, c2 }) } }
+  class Lam { constructor(params, body, env) { Object.assign(this, { params, body, env }) } }
+  const E = s => new Err(s);
+  const isErr = v => v instanceof Err;
+  const colNum = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n };
+  const colStr = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26 } return s };
+  const addr = (r, c) => colStr(c) + r;
+  const parseAddr = a => { const m = /^\$?([A-Z]+)\$?(\d+)$/i.exec(a); return m ? { r: +m[2], c: colNum(m[1]) } : null };
+
+  // ---------- tokenizer ----------
+  const REF = /^((?:'[^']+'|[A-Za-z_][A-Za-z0-9_]*)!)?(?:(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?::(\$?)([A-Za-z]{1,3})(\$?)(\d+))?|(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3}))(#)?/;
+  function tokenize(src) {
+    const t = []; let i = 0;
+    while (i < src.length) {
+      const ch = src[i], rest = src.slice(i);
+      if (/\s/.test(ch)) { i++; continue }
+      if (ch === '"') { let j = i + 1, s = ''; for (; ;) { if (j >= src.length) throw 'Missing closing quote'; if (src[j] === '"') { if (src[j + 1] === '"') { s += '"'; j += 2; continue } break } s += src[j++] } t.push({ k: 'str', v: s }); i = j + 1; continue }
+      let m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(rest);
+      if (m && !/[A-Za-z_]/.test(rest[m[0].length] || '')) { t.push({ k: 'num', v: parseFloat(m[0]) }); i += m[0].length; continue }
+      m = REF.exec(rest);
+      if (m && !/[A-Za-z0-9_(.]/.test(rest[m[0].length] || '')) {
+        let sh = m[1] ? m[1].slice(0, -1).replace(/^'|'$/g, '') : null;
+        if (m[11]) t.push({ k: 'ref', sh, full: true, c1: colNum(m[11]), c2: colNum(m[13]) });
+        else {
+          const r = { k: 'ref', sh, r1: +m[5], c1: colNum(m[3]) };
+          if (m[9]) { r.r2 = +m[9]; r.c2 = colNum(m[7]) }
+          if (m[14]) r.spill = true;
+          t.push(r);
+        }
+        i += m[0].length; continue;
+      }
+      m = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(rest);
+      if (m) { t.push({ k: 'id', v: m[0] }); i += m[0].length; continue }
+      m = /^(<=|>=|<>|[-+*\/^&=<>%(),])/.exec(rest);
+      if (m) { t.push({ k: 'op', v: m[0] }); i += m[0].length; continue }
+      if (ch === ';') { t.push({ k: 'op', v: ',' }); i++; continue }
+      throw `Unexpected character "${ch}"`;
+    }
+    return t;
+  }
+
+  // ---------- parser ----------
+  function parse(formula) {
+    const src = formula.replace(/^=/, '');
+    const t = tokenize(src); let p = 0;
+    const peek = () => t[p], isOp = v => t[p] && t[p].k === 'op' && t[p].v === v;
+    const need = v => { if (!isOp(v)) throw `Expected "${v}"`; p++ };
+    function cmp() { let l = cat(); while (t[p] && t[p].k === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(t[p].v)) { const o = t[p++].v; l = { n: 'bin', o, l, r: cat() } } return l }
+    function cat() { let l = add(); while (isOp('&')) { p++; l = { n: 'bin', o: '&', l, r: add() } } return l }
+    function add() { let l = mul(); while (isOp('+') || isOp('-')) { const o = t[p++].v; l = { n: 'bin', o, l, r: mul() } } return l }
+    function mul() { let l = pow(); while (isOp('*') || isOp('/')) { const o = t[p++].v; l = { n: 'bin', o, l, r: pow() } } return l }
+    function pow() { let l = un(); while (isOp('^')) { p++; l = { n: 'bin', o: '^', l, r: un() } } return l }
+    function un() { if (isOp('-')) { p++; return { n: 'neg', x: un() } } if (isOp('+')) { p++; return un() } return post() }
+    function post() { let x = prim(); for (; ;) { if (isOp('%')) { p++; x = { n: 'pct', x } } else if (isOp('(') && (x.n === 'call' || x.n === 'name' || x.n === 'invoke')) { x = { n: 'invoke', f: x, args: argl() } } else break } return x }
+    function argl() { need('('); const a = []; if (isOp(')')) { p++; return a } for (; ;) { if (isOp(',') ) { a.push({ n: 'blank' }); p++; continue } if (isOp(')')) { a.push({ n: 'blank' }); p++; return a } a.push(cmp()); if (isOp(',')) { p++; if (isOp(')')) { a.push({ n: 'blank' }); p++; return a } continue } need(')'); return a } }
+    function prim() {
+      const k = peek(); if (!k) throw 'Formula ends too early';
+      if (k.k === 'num') { p++; return { n: 'lit', v: k.v } }
+      if (k.k === 'str') { p++; return { n: 'lit', v: k.v } }
+      if (k.k === 'ref') { p++; return { n: 'ref', ...k } }
+      if (k.k === 'id') {
+        p++; const u = k.v.toUpperCase();
+        if (isOp('(')) return { n: 'call', f: u, args: argl() };
+        if (u === 'TRUE') return { n: 'lit', v: true };
+        if (u === 'FALSE') return { n: 'lit', v: false };
+        return { n: 'name', v: u };
+      }
+      if (k.k === 'op' && k.v === '(') { p++; const x = cmp(); need(')'); return x }
+      throw `Unexpected "${k.v}"`;
+    }
+    const ast = cmp(); if (p < t.length) throw `Unexpected "${t[p].v ?? t[p].k}"`; return ast;
+  }
+
+  // ---------- value helpers ----------
+  const num = v => {
+    if (v instanceof Arr) v = v.a[0][0];
+    if (isErr(v)) return v; if (v == null || v === '') return 0; if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v === 'number') return v;
+    const s = String(v).trim().replace(/,/g, ''); if (s !== '' && !isNaN(+s)) return +s; return E('#VALUE!');
+  };
+  const str = v => { if (v instanceof Arr) v = v.a[0][0]; if (isErr(v)) return v; if (v == null) return ''; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; if (typeof v === 'number') return fmtNumRaw(v); return String(v) };
+  const fmtNumRaw = n => Number.isInteger(n) ? String(n) : String(+n.toPrecision(15));
+  const bool = v => { if (v instanceof Arr) v = v.a[0][0]; if (isErr(v)) return v; if (typeof v === 'boolean') return v; if (typeof v === 'number') return v !== 0; if (v == null || v === '') return false; const s = String(v).toUpperCase(); if (s === 'TRUE') return true; if (s === 'FALSE') return false; return E('#VALUE!') };
+  const shape = v => v instanceof Arr ? [v.a.length, v.a[0].length] : [1, 1];
+  const grid = v => v instanceof Arr ? v.a : [[v]];
+  const flat = v => v instanceof Arr ? v.a.flat() : [v];
+  const mk = a => (a.length === 1 && a[0].length === 1) ? a[0][0] : new Arr(a);
+  function lift(fn, ...args) { // elementwise over array args
+    if (!args.some(x => x instanceof Arr)) return fn(...args);
+    let R = 1, C = 1; for (const x of args) { const [r, c] = shape(x); R = Math.max(R, r); C = Math.max(C, c) }
+    const out = []; for (let i = 0; i < R; i++) { const row = []; for (let j = 0; j < C; j++) row.push(fn(...args.map(x => { if (!(x instanceof Arr)) return x; const [r, c] = shape(x); return x.a[r === 1 ? 0 : i]?.[c === 1 ? 0 : j] ?? E('#N/A') }))); out.push(row) } return new Arr(out);
+  }
+  function compare(a, b) { // -1,0,1 Excel style
+    const t = x => x == null ? 'n' : typeof x === 'number' ? 'num' : typeof x === 'boolean' ? 'bool' : 'str';
+    let ta = t(a), tb = t(b);
+    if (ta === 'n') { a = tb === 'str' ? '' : tb === 'bool' ? false : 0; ta = t(a) }
+    if (tb === 'n') { b = ta === 'str' ? '' : ta === 'bool' ? false : 0; tb = t(b) }
+    const rank = { num: 0, str: 1, bool: 2 };
+    if (ta !== tb) return rank[ta] < rank[tb] ? -1 : 1;
+    if (ta === 'str') { a = a.toLowerCase(); b = b.toLowerCase() }
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  function binop(o, a, b) {
+    return lift((x, y) => {
+      if (isErr(x)) return x; if (isErr(y)) return y;
+      if (o === '&') { return str(x) + str(y) }
+      if (['=', '<>', '<', '>', '<=', '>='].includes(o)) { const c = compare(x, y); return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[o] }
+      x = num(x); y = num(y); if (isErr(x)) return x; if (isErr(y)) return y;
+      if (o === '+') return x + y; if (o === '-') return x - y; if (o === '*') return x * y;
+      if (o === '/') return y === 0 ? E('#DIV/0!') : x / y; if (o === '^') return Math.pow(x, y);
+    }, a, b);
+  }
+  function wildRe(s) { return new RegExp('^' + s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/~\*/g, '\u0001').replace(/\*/g, '.*').replace(/\?/g, '.').replace(/\u0001/g, '\\*') + '$', 'i') }
+  function crit(c) {
+    if (c instanceof Arr) c = c.a[0][0];
+    if (typeof c === 'number') return v => typeof num(v) === 'number' && v !== '' && v != null && num(v) === c;
+    if (typeof c === 'boolean') return v => v === c;
+    const m = /^(<=|>=|<>|<|>|=)?([\s\S]*)$/.exec(c == null ? '' : String(c)); const op = m[1] || '=', rhs = m[2];
+    const isN = rhs.trim() !== '' && !isNaN(+rhs);
+    if (isN) { const n = +rhs; return v => { if (typeof v !== 'number') { if (op === '<>') return true; return false } return { '=': v === n, '<>': v !== n, '<': v < n, '>': v > n, '<=': v <= n, '>=': v >= n }[op] } }
+    if (op === '=' || op === '<>') { const re = rhs === '' ? null : wildRe(rhs); const f = v => re ? (v != null && re.test(String(v))) : (v == null || v === ''); return op === '=' ? f : v => !f(v) }
+    return v => { if (typeof v !== 'string') return false; const c2 = compare(v, rhs); return { '<': c2 < 0, '>': c2 > 0, '<=': c2 <= 0, '>=': c2 >= 0 }[op] };
+  }
+
+  // ---------- workbook ----------
+  // wb = {sheets:{name:{data:[[...]], f:{'A1':'=..'}, out:Map, spill:Map}}, names:{NAME:'=..'}}
+  function sheetOf(wb, name) { const k = Object.keys(wb.sheets).find(s => s.toLowerCase() === String(name).toLowerCase()); return k ? wb.sheets[k] : null }
+  function given(sh, r, c) { const row = sh.data[r - 1]; return row ? row[c - 1] : undefined }
+  function maxRow(sh) { let m = sh.data.length; for (const a in sh.f) m = Math.max(m, parseAddr(a).r); for (const k of (sh.spillFrom || new Map()).keys()) m = Math.max(m, +k.split(',')[0]); return m }
+
+  function getCell(ctx, shName, r, c) {
+    const wb = ctx.wb, sh = sheetOf(wb, shName); if (!sh) return E('#REF!');
+    const g = given(sh, r, c); if (g !== undefined && g !== null && g !== '') return g;
+    const a = addr(r, c);
+    if (sh.f[a] != null) { const res = evalCell(ctx, sh, r, c); return res instanceof Arr ? res.a[0][0] : res }
+    const key = r + ',' + c;
+    if (sh.spillCur.has(key)) return sh.spillCur.get(key);
+    if (sh.spillPrev && sh.spillPrev.has(key)) {
+      const [ar, ac] = sh.spillPrevOwner.get(key); if (sh.f[addr(ar, ac)] != null) { const res = evalCell(ctx, sh, ar, ac); if (res instanceof Arr) { const v = res.a[r - ar]?.[c - ac]; if (v !== undefined) return v } }
+    }
+    return null;
+  }
+  function evalCell(ctx, sh, r, c) {
+    const key = r + ',' + c;
+    if (sh.res.has(key)) return sh.res.get(key);
+    if (sh.busy.has(key)) return E('#CIRC!');
+    sh.busy.add(key);
+    let v; const f = sh.f[addr(r, c)];
+    if (/^=/.test(f)) { try { v = evaluate(parseCached(f), { wb: ctx.wb, sh: sh.name, r, c, env: new Map() }) } catch (e) { v = E(typeof e === 'string' ? '#ERROR!' : '#ERROR!'); v.msg = String(e) } }
+    else v = constVal(f);
+    v = toVal(ctx, v);
+    if (v instanceof Lam) v = E('#CALC!');
+    // spill
+    if (v instanceof Arr) {
+      const [R, C] = shape(v); let blocked = false;
+      for (let i = 0; i < R && !blocked; i++) for (let j = 0; j < C; j++) { if (!i && !j) continue; const rr = r + i, cc = c + j, g = given(sh, rr, cc); if ((g !== undefined && g !== null && g !== '') || sh.f[addr(rr, cc)] != null || (sh.spillOwnerCur.has(rr + ',' + cc) && sh.spillOwnerCur.get(rr + ',' + cc).join() !== [r, c].join())) { blocked = true; break } }
+      if (blocked) v = E('#SPILL!');
+      else for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { if (!i && !j) continue; const k2 = (r + i) + ',' + (c + j); sh.spillCur.set(k2, v.a[i][j]); sh.spillOwnerCur.set(k2, [r, c]) }
+    }
+    sh.busy.delete(key); sh.res.set(key, v); return v;
+  }
+  function constVal(s) { if (s == null) return null; const t = String(s).trim(); if (t === '') return null; if (!isNaN(+t)) return +t; if (/^true$/i.test(t)) return true; if (/^false$/i.test(t)) return false; return String(s) }
+  const pc = new Map(); function parseCached(f) { if (!pc.has(f)) pc.set(f, parse(f)); return pc.get(f) }
+
+  function recalc(wb) {
+    for (const [name, sh] of Object.entries(wb.sheets)) { sh.name = name; sh.spillPrev = null; sh.spillPrevOwner = null }
+    let prevSig = '';
+    for (let pass = 0; pass < 4; pass++) {
+      for (const sh of Object.values(wb.sheets)) { sh.res = new Map(); sh.busy = new Set(); sh.spillCur = new Map(); sh.spillOwnerCur = new Map() }
+      const ctx = { wb };
+      for (const sh of Object.values(wb.sheets)) for (const a in sh.f) { const { r, c } = parseAddr(a); evalCell(ctx, sh, r, c) }
+      const sig = Object.values(wb.sheets).map(sh => [...sh.spillOwnerCur.keys()].sort().join(';')).join('|');
+      for (const sh of Object.values(wb.sheets)) { sh.spillPrev = sh.spillCur; sh.spillPrevOwner = sh.spillOwnerCur }
+      if (sig === prevSig) break; prevSig = sig;
+    }
+    for (const sh of Object.values(wb.sheets)) sh.spillFrom = sh.spillOwnerCur;
+  }
+  // value at a cell after recalc (display)
+  function cellValue(wb, shName, r, c) {
+    const sh = sheetOf(wb, shName); const g = given(sh, r, c); if (g !== undefined && g !== null && g !== '') return g;
+    const key = r + ',' + c; if (sh.res && sh.res.has(key)) { const v = sh.res.get(key); return v instanceof Arr ? v.a[0][0] : v }
+    if (sh.spillCur && sh.spillCur.has(key)) return sh.spillCur.get(key);
+    return null;
+  }
+  function evalStandalone(wb, shName, r, c, formula) { // evaluate formula as if at (r,c), without writing
+    const v = evaluate(parse(formula), { wb, sh: shName, r, c, env: new Map() });
+    return toVal({ wb }, v);
+  }
+
+  // ---------- evaluator ----------
+  function toVal(ctx, v) {
+    if (v instanceof Rng) {
+      const out = []; for (let r = v.r1; r <= v.r2; r++) { const row = []; for (let c = v.c1; c <= v.c2; c++) row.push(getCell(ctx, v.sh, r, c)); out.push(row) }
+      return mk(out);
+    }
+    return v;
+  }
+  function evaluate(n, ctx) {
+    switch (n.n) {
+      case 'lit': return n.v;
+      case 'blank': return null;
+      case 'ref': {
+        const sh = n.sh || ctx.sh; const s = sheetOf(ctx.wb, sh); if (!s) return E('#REF!');
+        if (n.full) return new Rng(s.name, 1, Math.min(n.c1, n.c2), maxRow(s), Math.max(n.c1, n.c2));
+        if (n.spill) { const res = s.f[addr(n.r1, n.c1)] != null ? evalCell(ctx, s, n.r1, n.c1) : E('#REF!'); return res }
+        if (n.r2 == null) return new Rng(s.name, n.r1, n.c1, n.r1, n.c1);
+        return new Rng(s.name, Math.min(n.r1, n.r2), Math.min(n.c1, n.c2), Math.max(n.r1, n.r2), Math.max(n.c1, n.c2));
+      }
+      case 'neg': return lift(x => { x = num(x); return isErr(x) ? x : -x }, toVal(ctx, evaluate(n.x, ctx)));
+      case 'pct': return lift(x => { x = num(x); return isErr(x) ? x : x / 100 }, toVal(ctx, evaluate(n.x, ctx)));
+      case 'bin': return binop(n.o, toVal(ctx, evaluate(n.l, ctx)), toVal(ctx, evaluate(n.r, ctx)));
+      case 'name': {
+        if (ctx.env.has(n.v)) return ctx.env.get(n.v);
+        const nm = ctx.wb.names && Object.keys(ctx.wb.names).find(k => k.toUpperCase() === n.v);
+        if (nm) { try { return evaluate(parseCached(ctx.wb.names[nm]), { ...ctx, env: new Map() }) } catch (e) { return E('#NAME?') } }
+        const e = E('#NAME?'); e.msg = `"${n.v}" is not a known name`; return e;
+      }
+      case 'invoke': { const f = evaluate(n.f, ctx); return callLam(f, n.args.map(a => toVal(ctx, evaluate(a, ctx))), ctx) }
+      case 'call': {
+        if (n.f === 'LET') { const env = new Map(ctx.env); const c2 = { ...ctx, env }; for (let i = 0; i + 1 < n.args.length; i += 2) { if (n.args[i].n !== 'name') return E('#NAME?'); env.set(n.args[i].v, toVal(c2, evaluate(n.args[i + 1], c2))) } return evaluate(n.args[n.args.length - 1], c2) }
+        if (n.f === 'LAMBDA') { const ps = n.args.slice(0, -1); if (ps.some(x => x.n !== 'name')) return E('#VALUE!'); return new Lam(ps.map(x => x.v), n.args[n.args.length - 1], ctx.env) }
+        const fn = F[n.f];
+        if (!fn) {
+          const target = ctx.env.has(n.f) ? ctx.env.get(n.f) : (ctx.wb.names && Object.keys(ctx.wb.names).find(k => k.toUpperCase() === n.f)) ? evaluate({ n: 'name', v: n.f }, ctx) : null;
+          if (target instanceof Lam) return callLam(target, n.args.map(a => toVal(ctx, evaluate(a, ctx))), ctx);
+          const e = E('#NAME?'); e.msg = `${n.f} is not a function this workbook knows`; return e;
+        }
+        const raw = n.args.map(a => evaluate(a, ctx));
+        return fn(raw, ctx);
+      }
+    }
+    return E('#VALUE!');
+  }
+  function callLam(f, args, ctx) {
+    if (!(f instanceof Lam)) return E('#VALUE!');
+    if (args.length !== f.params.length) return E('#VALUE!');
+    const env = new Map(f.env); f.params.forEach((p, i) => env.set(p, args[i]));
+    return toVal(ctx, evaluate(f.body, { ...ctx, env }));
+  }
+
+  // ---------- functions ----------
+  const V = (ctx, x) => toVal(ctx, x);
+  const nums = (ctx, args) => { const out = []; for (const a of args) { if (a instanceof Rng || a instanceof Arr) { for (const v of flat(V(ctx, a))) { if (isErr(v)) return v; if (typeof v === 'number') out.push(v) } } else { const v = num(a); if (isErr(v)) return v; out.push(v) } } return out };
+  const arr2 = (ctx, x) => grid(V(ctx, x));
+  function ifsCore(ctx, ranges, crits) {
+    const G = ranges.map(r => arr2(ctx, r).flat()); const n = G[0].length; if (G.some(g => g.length !== n)) return E('#VALUE!');
+    const fs = crits.map(c => crit(V(ctx, c))); const ok = []; for (let i = 0; i < n; i++) ok.push(fs.every((f, k) => f(G[k][i]))); return ok;
+  }
+  function ifsLift(ctx, ranges, crits, fin) { const cv = crits.map(x => V(ctx, x)); return lift((...cs) => { const bad = cs.find(isErr); if (bad) return bad; const ok = ifsCore(ctx, ranges, cs); return isErr(ok) ? ok : fin(ok) }, ...cv) }
+  const F = {
+    SUM: (a, c) => { const v = nums(c, a); return isErr(v) ? v : v.reduce((s, x) => s + x, 0) },
+    AVERAGE: (a, c) => { const v = nums(c, a); return isErr(v) ? v : v.length ? v.reduce((s, x) => s + x, 0) / v.length : E('#DIV/0!') },
+    MIN: (a, c) => { const v = nums(c, a); return isErr(v) ? v : v.length ? Math.min(...v) : 0 },
+    MAX: (a, c) => { const v = nums(c, a); return isErr(v) ? v : v.length ? Math.max(...v) : 0 },
+    COUNT: (a, c) => a.reduce((s, x) => s + flat(V(c, x)).filter(v => typeof v === 'number').length, 0),
+    COUNTA: (a, c) => a.reduce((s, x) => s + flat(V(c, x)).filter(v => v != null && v !== '').length, 0),
+    ROUND: (a, c) => lift((x, d) => { x = num(x); d = num(d); if (isErr(x)) return x; const m = Math.pow(10, d); return Math.round(x * m + (x >= 0 ? 1e-9 : -1e-9)) / m }, V(c, a[0]), V(c, a[1] ?? 0)),
+    ABS: (a, c) => lift(x => { x = num(x); return isErr(x) ? x : Math.abs(x) }, V(c, a[0])),
+    SUMIF: (a, c) => { const r = arr2(c, a[0]).flat(), s = a[2] ? arr2(c, a[2]).flat() : r; return lift(cv => { if (isErr(cv)) return cv; const f = crit(cv); let t = 0; r.forEach((v, i) => { if (f(v) && typeof s[i] === 'number') t += s[i] }); return t }, V(c, a[1])) },
+    COUNTIF: (a, c) => { const cr = V(c, a[1]); return lift(cv => { if (isErr(cv)) return cv; const f = crit(cv); return arr2(c, a[0]).flat().filter(f).length }, cr) },
+    AVERAGEIF: (a, c) => { const r = arr2(c, a[0]).flat(), s = a[2] ? arr2(c, a[2]).flat() : r; return lift(cv => { if (isErr(cv)) return cv; const f = crit(cv); const v = []; r.forEach((x, i) => { if (f(x) && typeof s[i] === 'number') v.push(s[i]) }); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : E('#DIV/0!') }, V(c, a[1])) },
+    SUMIFS: (a, c) => { const s = arr2(c, a[0]).flat(); return ifsLift(c, a.filter((_, i) => i % 2 === 1), a.filter((_, i) => i > 1 && i % 2 === 0), ok => ok.length !== s.length ? E('#VALUE!') : s.reduce((t, v, i) => t + (ok[i] && typeof v === 'number' ? v : 0), 0)) },
+    COUNTIFS: (a, c) => ifsLift(c, a.filter((_, i) => i % 2 === 0), a.filter((_, i) => i % 2 === 1), ok => ok.filter(Boolean).length),
+    AVERAGEIFS: (a, c) => { const s = arr2(c, a[0]).flat(); return ifsLift(c, a.filter((_, i) => i % 2 === 1), a.filter((_, i) => i > 1 && i % 2 === 0), ok => { const v = s.filter((x, i) => ok[i] && typeof x === 'number'); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : E('#DIV/0!') }) },
+    MAXIFS: (a, c) => { const s = arr2(c, a[0]).flat(); const ok = ifsCore(c, a.filter((_, i) => i % 2 === 1), a.filter((_, i) => i > 1 && i % 2 === 0)); if (isErr(ok)) return ok; const v = s.filter((x, i) => ok[i] && typeof x === 'number'); return v.length ? Math.max(...v) : 0 },
+    MINIFS: (a, c) => { const s = arr2(c, a[0]).flat(); const ok = ifsCore(c, a.filter((_, i) => i % 2 === 1), a.filter((_, i) => i > 1 && i % 2 === 0)); if (isErr(ok)) return ok; const v = s.filter((x, i) => ok[i] && typeof x === 'number'); return v.length ? Math.min(...v) : 0 },
+    IF: (a, c) => lift((t, x, y) => { const b = bool(t); if (isErr(b)) return b; return b ? x : y }, V(c, a[0]), V(c, a[1] ?? true), a.length > 2 ? V(c, a[2]) : false),
+    IFS: (a, c) => { const vals = a.map(x => V(c, x)); return lift((...v) => { for (let i = 0; i + 1 < v.length; i += 2) { const b = bool(v[i]); if (isErr(b)) return b; if (b) return v[i + 1] } return E('#N/A') }, ...vals) },
+    IFERROR: (a, c) => lift((x, y) => isErr(x) ? y : x, V(c, a[0]), V(c, a[1])),
+    IFNA: (a, c) => lift((x, y) => isErr(x) && x.e === '#N/A' ? y : x, V(c, a[0]), V(c, a[1])),
+    SWITCH: (a, c) => { const vals = a.map(x => V(c, x)); return lift((x, ...r) => { if (isErr(x)) return x; for (let i = 0; i + 1 < r.length; i += 2) if (compare(x, r[i]) === 0) return r[i + 1]; return r.length % 2 ? r[r.length - 1] : E('#N/A') }, ...vals) },
+    AND: (a, c) => { for (const x of a) for (const v of flat(V(c, x))) { const b = bool(v); if (isErr(b)) return b; if (!b) return false } return true },
+    OR: (a, c) => { for (const x of a) for (const v of flat(V(c, x))) { const b = bool(v); if (isErr(b)) return b; if (b) return true } return false },
+    NOT: (a, c) => lift(x => { const b = bool(x); return isErr(b) ? b : !b }, V(c, a[0])),
+    LEFT: (a, c) => lift((s, n) => { s = str(s); n = num(n ?? 1); if (isErr(s)) return s; if (isErr(n)) return n; return s.slice(0, n) }, V(c, a[0]), a.length > 1 ? V(c, a[1]) : 1),
+    RIGHT: (a, c) => lift((s, n) => { s = str(s); n = num(n ?? 1); if (isErr(s)) return s; if (isErr(n)) return n; return n <= 0 ? '' : s.slice(-n) }, V(c, a[0]), a.length > 1 ? V(c, a[1]) : 1),
+    MID: (a, c) => lift((s, st, n) => { s = str(s); st = num(st); n = num(n); if (isErr(s)) return s; if (isErr(st) || st < 1) return E('#VALUE!'); return s.substr(st - 1, n) }, V(c, a[0]), V(c, a[1]), V(c, a[2])),
+    LEN: (a, c) => lift(s => { s = str(s); return isErr(s) ? s : s.length }, V(c, a[0])),
+    FIND: (a, c) => lift((f, s, st) => { f = str(f); s = str(s); st = num(st ?? 1); if (isErr(s)) return s; const i = s.indexOf(f, st - 1); return i < 0 ? E('#VALUE!') : i + 1 }, V(c, a[0]), V(c, a[1]), a.length > 2 ? V(c, a[2]) : 1),
+    SEARCH: (a, c) => lift((f, s, st) => { f = str(f).toLowerCase(); s = str(s).toLowerCase(); st = num(st ?? 1); const i = s.indexOf(f, st - 1); return i < 0 ? E('#VALUE!') : i + 1 }, V(c, a[0]), V(c, a[1]), a.length > 2 ? V(c, a[2]) : 1),
+    TRIM: (a, c) => lift(s => { s = str(s); return isErr(s) ? s : s.replace(/ +/g, ' ').trim() }, V(c, a[0])),
+    UPPER: (a, c) => lift(s => { s = str(s); return isErr(s) ? s : s.toUpperCase() }, V(c, a[0])),
+    LOWER: (a, c) => lift(s => { s = str(s); return isErr(s) ? s : s.toLowerCase() }, V(c, a[0])),
+    PROPER: (a, c) => lift(s => { s = str(s); return isErr(s) ? s : s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, p, q) => p + q.toUpperCase()) }, V(c, a[0])),
+    VALUE: (a, c) => lift(s => { if (typeof s === 'number') return s; s = str(s); if (isErr(s)) return s; const t = s.trim().replace(/,/g, ''); return t !== '' && !isNaN(+t) ? +t : E('#VALUE!') }, V(c, a[0])),
+    CONCAT: (a, c) => a.map(x => flat(V(c, x)).map(str).join('')).join(''),
+    TEXTJOIN: (a, c) => { const d = str(V(c, a[0])), ig = bool(V(c, a[1])); const parts = []; for (const x of a.slice(2)) for (const v of flat(V(c, x))) { if (isErr(v)) return v; const s = str(v); if (ig && s === '') continue; parts.push(s) } return parts.join(d) },
+    TEXTBEFORE: (a, c) => lift((s, d, n) => { s = str(s); d = str(d); n = num(n ?? 1); if (isErr(s)) return s; let i = -1, from = 0; for (let k = 0; k < n; k++) { i = s.indexOf(d, from); if (i < 0) return E('#N/A'); from = i + d.length } return s.slice(0, i) }, V(c, a[0]), V(c, a[1]), a.length > 2 ? V(c, a[2]) : 1),
+    TEXTAFTER: (a, c) => lift((s, d, n) => { s = str(s); d = str(d); n = num(n ?? 1); if (isErr(s)) return s; let i = -1, from = 0; for (let k = 0; k < n; k++) { i = s.indexOf(d, from); if (i < 0) return E('#N/A'); from = i + d.length } return s.slice(i + d.length) }, V(c, a[0]), V(c, a[1]), a.length > 2 ? V(c, a[2]) : 1),
+    TEXTSPLIT: (a, c) => { const s = str(V(c, a[0])); if (isErr(s)) return s; const cd = str(V(c, a[1])); const rd = a[2] && a[2] !== null ? str(V(c, a[2])) : ''; const ig = a[3] != null ? bool(V(c, a[3])) : false; let rows = rd ? s.split(rd) : [s]; let g = rows.map(r => cd ? r.split(cd) : [r]); if (ig) g = g.map(r => r.filter(x => x !== '')); const w = Math.max(...g.map(r => r.length)); return mk(g.map(r => { const x = r.slice(); while (x.length < w) x.push(E('#N/A')); return x })) },
+    REGEXEXTRACT: (a, c) => { const s = str(V(c, a[0])), p = str(V(c, a[1])), mode = a.length > 2 ? num(V(c, a[2])) : 0; let re; try { re = new RegExp(p, mode === 1 ? 'g' : '') } catch (e) { return E('#VALUE!') } if (mode === 1) { const m = s.match(re); return m ? mk([m]) : E('#N/A') } const m = re.exec(s); if (!m) return E('#N/A'); if (mode === 2) return mk([m.slice(1)]); return m[0] },
+    UNIQUE: (a, c) => { const g = arr2(c, a[0]); const seen = new Set(), out = []; for (const row of g) { const k = row.map(v => typeof v === 'string' ? v.toLowerCase() : String(v)).join('\u0001'); if (!seen.has(k)) { seen.add(k); out.push(row) } } return mk(out) },
+    FILTER: (a, c) => { const g = arr2(c, a[0]); const inc = arr2(c, a[1]).flat(); if (inc.length !== g.length) return E('#VALUE!'); const out = []; for (let i = 0; i < g.length; i++) { const b = bool(inc[i]); if (isErr(b)) return b; if (b) out.push(g[i]) } if (!out.length) return a.length > 2 ? V(c, a[2]) : E('#CALC!'); return mk(out) },
+    SORT: (a, c) => { const g = arr2(c, a[0]).map(r => r.slice()); const idx = a[1] != null ? num(V(c, a[1])) : 1; const ord = a[2] != null ? num(V(c, a[2])) : 1; if (idx < 1 || idx > g[0].length) return E('#VALUE!'); const s = g.map((r, i) => [r, i]).sort((x, y) => (compare(x[0][idx - 1], y[0][idx - 1]) * (ord < 0 ? -1 : 1)) || (x[1] - y[1])); return mk(s.map(x => x[0])) },
+    SORTBY: (a, c) => { const g = arr2(c, a[0]); const by = arr2(c, a[1]).flat(); const ord = a[2] != null ? num(V(c, a[2])) : 1; const s = g.map((r, i) => [r, by[i], i]).sort((x, y) => (compare(x[1], y[1]) * (ord < 0 ? -1 : 1)) || (x[2] - y[2])); return mk(s.map(x => x[0])) },
+    XLOOKUP: (a, c) => { const keys = arr2(c, a[1]); const ret = arr2(c, a[2]); const vertical = keys[0].length === 1; const kl = keys.flat(); const nf = a.length > 3 && a[3] !== null ? V(c, a[3]) : E('#N/A'); return lift(lv => { const i = kl.findIndex(k => compare(k, lv) === 0 && !(k == null && lv !== null && lv !== '')); if (i < 0) return nf; return vertical ? mk([ret[i]]) : mk(ret.map(r => [r[i]])) }, V(c, a[0])) },
+    VLOOKUP: (a, c) => { const t = arr2(c, a[1]); const col = num(V(c, a[2])); const approx = a.length > 3 ? bool(V(c, a[3])) : true; if (col < 1 || col > t[0].length) return E('#REF!'); return lift(lv => { if (!approx) { const i = t.findIndex(r => compare(r[0], lv) === 0); return i < 0 ? E('#N/A') : t[i][col - 1] } let best = -1; for (let i = 0; i < t.length; i++) { if (compare(t[i][0], lv) <= 0) best = i; else break } return best < 0 ? E('#N/A') : t[best][col - 1] }, V(c, a[0])) },
+    INDEX: (a, c) => { const g = arr2(c, a[0]); let r = num(V(c, a[1])); let cc = a.length > 2 ? num(V(c, a[2])) : (g[0].length === 1 ? 1 : 0); if (g.length === 1 && a.length === 2) { cc = r; r = 1 } if (isErr(r) || isErr(cc)) return E('#VALUE!'); if (r > g.length || cc > g[0].length || r < 0 || cc < 0) return E('#REF!'); if (r === 0) return mk(g.map(x => [x[cc - 1]])); if (cc === 0) return mk([g[r - 1]]); return g[r - 1][cc - 1] },
+    MATCH: (a, c) => { const l = arr2(c, a[1]).flat(); const t = a.length > 2 ? num(V(c, a[2])) : 1; return lift(v => { if (t === 0) { const re = typeof v === 'string' && /[*?]/.test(v) ? wildRe(v) : null; const i = l.findIndex(x => re ? re.test(str(x)) : compare(x, v) === 0); return i < 0 ? E('#N/A') : i + 1 } let best = -1; for (let i = 0; i < l.length; i++) { const k = compare(l[i], v); if (t > 0 ? k <= 0 : k >= 0) best = i; else break } return best < 0 ? E('#N/A') : best + 1 }, V(c, a[0])) },
+    ROWS: (a, c) => shape(V(c, a[0]))[0],
+    COLUMNS: (a, c) => shape(V(c, a[0]))[1],
+    CHOOSE: (a, c) => { const i = num(V(c, a[0])); return i >= 1 && i < a.length ? V(c, a[i]) : E('#VALUE!') },
+    TAKE: (a, c) => { const g = arr2(c, a[0]); const r = a[1] != null ? num(V(c, a[1])) : g.length; const k = a.length > 2 && a[2] != null ? num(V(c, a[2])) : g[0].length; const rows = r >= 0 ? g.slice(0, r) : g.slice(r); return mk(rows.map(x => k >= 0 ? x.slice(0, k) : x.slice(k))) },
+    HSTACK: (a, c) => { const gs = a.map(x => arr2(c, x)); const R = Math.max(...gs.map(g => g.length)); return mk(Array.from({ length: R }, (_, i) => gs.flatMap(g => g[i] || g[0].map(() => E('#N/A'))))) },
+    VSTACK: (a, c) => { const gs = a.map(x => arr2(c, x)); const C = Math.max(...gs.map(g => g[0].length)); return mk(gs.flatMap(g => g.map(r => { const x = r.slice(); while (x.length < C) x.push(E('#N/A')); return x }))) },
+  };
+
+  // ---------- fill-down / copy: shift relative references ----------
+  function shiftFormula(f, dr, dc) {
+    if (!/^=/.test(f)) return f;
+    return f.split('"').map((seg, i) => i % 2 ? seg : seg.replace(/(^|[^A-Za-z0-9_.!$])((?:'[^']+'|[A-Za-z_][A-Za-z0-9_]*)!)?(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g,
+      (m, pre, sh, ac, col, ar, row) => pre + (sh || '') + ac + (ac ? col : colStr(Math.max(1, colNum(col) + dc))) + ar + (ar ? row : Math.max(1, +row + dr))
+    )).join('"');
+  }
+
+  function display(v) {
+    if (v == null) return '';
+    if (v instanceof Err) return v.e;
+    if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+    return v;
+  }
+  function functionsUsed(f) { try { const s = new Set(); (function walk(n) { if (!n || typeof n !== 'object') return; if (n.n === 'call') s.add(n.f); for (const k in n) { const x = n[k]; if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object' && x.n) walk(x) } })(parse(f)); return [...s] } catch (e) { return [] } }
+
+  return { parse, tokenize, recalc, cellValue, evalStandalone, shiftFormula, colNum, colStr, addr, parseAddr, Err, Arr, Lam, isErr, display, F, sheetOf, functionsUsed, compare };
+})();
+
+
+// Worksheet content: sample data, steps, answer keys, prompt builders, decisions.
+const WS = (() => {
+  let seed = 20261204; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const CITIES = ['Kochi', 'Bengaluru', 'Chennai', 'Hyderabad', 'Pune'];
+  const CATS = ['Phones', 'Laptops', 'Audio', 'Accessories'];
+  const PRICE = { Phones: 18000, Laptops: 52000, Audio: 4500, Accessories: 1200 };
+  const MONTHS = ['Jan', 'Feb', 'Mar'];
+
+  // ---- Orders (shared by worksheets 1 and 5) ----
+  const orders = [['Order ID', 'Month', 'City', 'Category', 'Units', 'Revenue', 'Returned', 'Fulfilment days']];
+  const cityW = { Kochi: 11, Bengaluru: 15, Chennai: 13, Hyderabad: 11, Pune: 10 };
+  const cityBag = Object.entries(cityW).flatMap(([c, n]) => Array(n).fill(c));
+  for (let i = cityBag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));[cityBag[i], cityBag[j]] = [cityBag[j], cityBag[i]] }
+  const seen = {};
+  cityBag.forEach((city, i) => {
+    const cat = i % 7 === 3 && city === 'Chennai' ? 'Laptops' : pick(city === 'Pune' ? ['Accessories', 'Audio', 'Accessories', 'Phones'] : city === 'Bengaluru' ? ['Phones', 'Phones', 'Laptops', 'Audio', 'Accessories'] : CATS);
+    const units = cat === 'Laptops' ? 1 + Math.floor(rnd() * 3) : cat === 'Phones' ? 1 + Math.floor(rnd() * 4) : 2 + Math.floor(rnd() * 8);
+    const rev = Math.round(units * PRICE[cat] * (0.9 + rnd() * 0.2) / 10) * 10;
+    seen[city] = (seen[city] || 0) + 1; const k = seen[city];
+    const ret = city === 'Chennai' ? ((cat === 'Laptops' ? k % 3 !== 0 : k % 6 === 0) ? 'Yes' : 'No') : city === 'Hyderabad' ? (k % 5 === 2 ? 'Yes' : 'No') : city === 'Bengaluru' ? (k % 7 === 3 ? 'Yes' : 'No') : (k % 9 === 4 ? 'Yes' : 'No');
+    const fd = city === 'Chennai' ? (cat === 'Laptops' ? 7 + Math.floor(rnd() * 3) : 4 + Math.floor(rnd() * 3)) : city === 'Pune' ? 3 + Math.floor(rnd() * 3) : 2 + Math.floor(rnd() * 3);
+    orders.push(['ORD-' + (1001 + i), MONTHS[Math.floor(i / 20)], city, cat, units, rev, ret, fd]);
+  });
+  const N = orders.length; // 61 incl header
+
+  const team = [['Employee', 'Region code', 'Target', 'Achieved', 'Orders', 'Attainment', 'Band', 'Bonus', 'Region', 'Avg order value', '', 'Total bonus', 'Bonus budget'],
+  ['Amit', 'N', 100000, 120000, 24], ['Riya', 'S', 90000, 95000, 19], ['Kunal', 'E', 80000, 78000, 16], ['Sara', 'W', 120000, 135000, 27],
+  ['Dev', 'N', 70000, 60000, 12], ['Meena', 'S', 100000, 99500, 20], ['Tara', 'E', 60000, 50000, 0], ['Arun', 'W', 90000, 98000, 21],
+  ['Sneha', 'N', 130000, 145000, 30], ['Vikram', 'X', 75000, 70000, 14], ['Farah', 'S', 110000, 98000, 22], ['Joseph', 'E', 95000, 95000, 19]];
+
+  const stores = [['Store', 'Manager', 'Extension'], ['KOC-01', 'Anil Menon', 4101], ['KOC-02', 'Divya Nair', 4102], ['BLR-01', 'Rahul Rao', 4201], ['BLR-02', 'Shruti Iyer', 4202], ['CHN-01', 'Karthik Raman', 4301], ['HYD-01', 'Fatima Begum', 4401], ['PUN-01', 'Nikhil Joshi', 4501], ['PUN-02', 'Pooja Kulkarni', 4502]];
+  const complaints = [['Complaint ID', 'Store', 'City', 'Priority', 'Status', 'Days open']];
+  const storeCity = { KOC: 'Kochi', BLR: 'Bengaluru', CHN: 'Chennai', HYD: 'Hyderabad', PUN: 'Pune' };
+  const fixedHigh = [['KOC-02', 'High', 'Open', 9], ['CHN-01', 'High', 'Open', 14], ['KOC-01', 'High', 'Open', 6], ['BLR-01', 'High', 'Open', 11], ['PUN-02', 'High', 'Open', 3], ['KOC-02', 'High', 'Open', 12], ['HYD-01', 'High', 'Open', 5], ['CHN-01', 'High', 'Open', 8]];
+  for (let i = 0; i < 36; i++) {
+    let st, pri, sta, days;
+    if (i % 4 === 1 && fixedHigh.length) { [st, pri, sta, days] = fixedHigh.shift() }
+    else { st = pick(stores.slice(1)).at(0); pri = pick(['Low', 'Medium', 'Medium', 'High']); sta = pick(['Closed', 'Closed', 'Open']); if (pri === 'High' && sta === 'Open') sta = 'Closed'; days = 1 + Math.floor(rnd() * 10) }
+    complaints.push(['C-' + (201 + i), st, storeCity[st.slice(0, 3)], pri, sta, days]);
+  }
+  const NC = complaints.length;
+
+  const first = ['Amit', 'Riya', 'Kunal', 'Sara', 'Dev', 'Meena', 'Tara', 'Arun', 'Sneha', 'Vikram', 'Farah', 'Joseph', 'Lakshmi', 'Rohan', 'Ishaan', 'Nandita', 'Gopal', 'Leela', 'Harish', 'Zoya'];
+  const last = ['Sharma', 'Kapoor', 'Mehta', 'Ali', 'Patel', 'Joshi', 'Singh', 'Das', 'Reddy', 'Pillai', 'Khan', 'Thomas', 'Iyer', 'Bose', 'Varma', 'Rao', 'Naidu', 'George', 'Shetty', 'Mirza'];
+  const pref = { Phones: ['PHN', 'MOB'], Laptops: ['LTP', 'NBK'], Audio: ['AUD', 'SPK'], Accessories: ['ACC', 'CBL'] };
+  const legacy = [['Raw record', 'Supplier contact', 'Product code', 'Category', 'City', 'Prefix', 'Number', 'Contact short name', '', 'Category list', 'SKUs']];
+  const legCats = ['Accessories', 'Audio', 'Accessories', 'Phones', 'Laptops', 'Accessories', 'Audio', 'Phones', 'Accessories', 'Accessories', 'Laptops', 'Audio', 'Phones', 'Accessories', 'Audio', 'Accessories', 'Laptops', 'Phones', 'Accessories', 'Audio'];
+  legCats.forEach((cat, i) => { const code = pick(pref[cat]) + '-' + (1000 + Math.floor(rnd() * 9000)); legacy.push([`${code} | ${cat} | ${CITIES[i % 5] === 'Bengaluru' ? 'Bengaluru' : CITIES[i % 5]}`, first[i] + ' ' + last[i]]) });
+
+  const board = [['City', 'Revenue', 'Return rate', 'Net revenue']];
+
+  // range helper: column by header on a sheet's data
+  const DATA = { Orders: orders, Team: team, Complaints: complaints, Stores: stores, Legacy: legacy };
+  const L = c => String.fromCharCode(64 + c);
+  function R(tab, header, abs = true) {
+    const d = DATA[tab]; const col = L(d[0].indexOf(header) + 1), n = d.length;
+    return abs ? `${tab}!$${col}$2:$${col}$${n}` : `${tab}!${col}2:${col}${n}`;
+  }
+  const A = (tab, h) => R(tab, h, true), Rl = (tab, h) => R(tab, h, false);
+
+  // fill board with derived city revenue and return rate (given data for worksheet 5)
+  CITIES.forEach(city => { const rows = orders.slice(1).filter(o => o[2] === city); const rev = rows.reduce((s, o) => s + o[5], 0); const rr = rows.filter(o => o[6] === 'Yes').length / rows.length; board.push([city, rev, Math.round(rr * 1000) / 1000]) });
+
+  // ---------- layouts: every step has a GenAI column and an Excel column ----------
+
+  const OC = A('Orders', 'City'), OD = A('Orders', 'Category'), OE = A('Orders', 'Units'), OF = A('Orders', 'Revenue'), OG = A('Orders', 'Returned');
+  const rel = h => Rl('Orders', h);
+  const CITY_ORDER = ['Chennai', 'Hyderabad', 'Kochi', 'Pune', 'Bengaluru'];
+  const bench1 = [['City', 'Revenue (AI)', 'Revenue (Excel)', 'Orders (AI)', 'Orders (Excel)', 'Returns (AI)', 'Returns (Excel)', 'Return rate (AI)', 'Return rate (Excel)'], ...CITY_ORDER.map(c => [c]), [], ['', 'AI', 'Excel'], ['Kochi laptop revenue']];
+
+  team[0] = ['Employee', 'Region code', 'Target', 'Achieved', 'Orders', 'Attainment (AI)', 'Attainment (Excel)', 'Band (AI)', 'Band (Excel)', 'Bonus (AI)', 'Bonus (Excel)', 'Region (AI)', 'Region (Excel)', 'Avg order value (AI)', 'Avg order value (Excel)'];
+  team[13] = []; team[14] = ['', 'AI', 'Excel']; team[15] = ['Total bonus']; team[16] = ['Bonus budget', 75000];
+
+  const C = (col) => `Complaints!${col}2:${col}${NC}`;
+  const HI = `(${C('D')}="High")*(${C('E')}="Open")`;
+  const FILT = `FILTER(Complaints!A2:F${NC},${HI})`;
+  const bench3 = Array.from({ length: 40 }, () => []);
+  bench3[0] = ['Open high-priority complaints (AI)', '', '', '', '', '', '', 'Open high-priority complaints (Excel)', '', '', '', '', '', '', 'Key figure', 'AI', 'Excel'];
+  bench3[1][14] = 'Kochi complaint IDs'; bench3[2][14] = 'Manager to call first'; bench3[3][14] = 'Manager extension';
+  bench3[38] = ['Sorted by days open, longest first (AI)', '', '', '', '', '', '', 'Sorted by days open, longest first (Excel)'];
+
+  legacy[0] = ['Raw record', 'Supplier contact', 'Code (AI)', 'Category (AI)', 'City (AI)', 'Code (Excel)', 'Category (Excel)', 'City (Excel)', 'Prefix (AI)', 'Prefix (Excel)', 'Number (AI)', 'Number (Excel)', 'Short name (AI)', 'Short name (Excel)', 'Categories (AI)', 'Categories (Excel)', 'Category', 'SKUs (AI)', 'SKUs (Excel)'];
+  ['Audio', 'Laptops', 'Accessories', 'Phones'].forEach((c, i) => { legacy[i + 1][16] = c });
+  board[0] = ['City', 'Revenue', 'Return rate', 'Net revenue (AI)', 'Net revenue (Excel)'];
+
+  const PIV = (rows, cols, agg, val, ff = '', fv = '') => ({ rows, cols, agg, val, ff, fv });
+  const pdesc = p => `Rows: ${p.rows}. Columns: ${p.cols || 'none'}. Values: ${p.agg} of ${p.val}.${p.ff ? ` Filter: ${p.ff} = ${p.fv}.` : ''}`;
+
+  const WS = [
+    {
+      id: 'w1', title: 'Returns audit', codeHash: '15iddys', walkHash: '3vdxyl',
+      problem: 'UrbanCart sells electronics in five cities. Operations can afford one returns audit next quarter, and it should go where customers send back the largest share of their orders.',
+      tabs: { Orders: { data: orders, fmt: { F: 'inr' } }, Workbench: { data: bench1, fmt: { B: 'inr', C: 'inr', H: 'pct', I: 'pct' } } },
+      start: 'Workbench',
+      fns: ['SUMIF', 'SUMIFS', 'COUNTIF', 'COUNTIFS', 'AVERAGEIF', 'SUM', 'COUNTA', 'IFERROR', 'VLOOKUP', 'UNIQUE'],
+      steps: [
+        { id: 's1', title: 'Revenue by city', tab: 'Workbench', ai: 'B2', xl: 'C2', fill: 6, task: 'Find the total revenue for each city listed in column A.', key: `=SUMIF(${OC},$A2,${OF})`,
+          prompt: { text: 'Write an Excel formula that adds up {val} on the Orders tab for rows where {col} matches the city in A2. Use {ref} references so it can be filled down.', blanks: { val: ['Revenue', 'Units', 'Fulfilment days'], col: ['City', 'Category', 'Month'], ref: ['absolute', 'relative'] }, build: s => `=SUMIF(${R('Orders', s.col, s.ref === 'absolute')},${s.ref === 'absolute' ? '$A2' : 'A2'},${R('Orders', s.val, s.ref === 'absolute')})` },
+          cands: [`=SUMIF(${OC},$A2,${OF})`, `=SUMIF(${rel('City')},A2,${rel('Revenue')})`, `=SUMIF(${OC},$A2,${OE})`, `=SUMIF(${OD},$A2,${OF})`, `=SUMIF(${OF},$A2,${OC})`, `=SUMIF(${OC},"$A2",${OF})`, `=SUMIF(${OC},$A2)`, `=SUMIF(${OC},"Kochi",${OF})`, `=SUMIFS(${OF},${OC},$A2)`, `=SUMIFS(${OC},${OF},$A2)`, `=SUMIFS(${OF},${OC},"<>"&$A2)`, `=COUNTIF(${OC},$A2)`, `=SUM(${OF})`, `=AVERAGEIF(${OC},$A2,${OF})`] },
+        { id: 's2', title: 'Orders by city', tab: 'Workbench', ai: 'D2', xl: 'E2', fill: 6, task: 'Count how many orders each city placed.', key: `=COUNTIF(${OC},$A2)`,
+          prompt: { text: 'Write an Excel formula that {op} the rows on the Orders tab where City matches A2, using absolute references.', blanks: { op: ['counts', 'adds up the Units in', 'averages the Revenue of'] }, build: s => s.op === 'counts' ? `=COUNTIF(${OC},$A2)` : s.op === 'adds up the Units in' ? `=SUMIF(${OC},$A2,${OE})` : `=AVERAGEIF(${OC},$A2,${OF})` },
+          cands: [`=COUNTIF(${OC},$A2)`, `=COUNTIF(${rel('City')},A2)`, `=COUNTIF(${OD},$A2)`, `=COUNTIF(${OC},"$A2")`, `=COUNTIF(${OC},"Kochi")`, `=COUNTIF(${OC},"<>"&$A2)`, `=COUNTIFS(${OC},$A2)`, `=COUNTIFS(${OC},$A2,${OG},"Yes")`, `=COUNTA(${OC})`, `=SUMIF(${OC},$A2,${OE})`, `=AVERAGEIF(${OC},$A2,${OF})`] },
+        { id: 's3', title: 'Returned orders by city', tab: 'Workbench', ai: 'F2', xl: 'G2', fill: 6, task: 'Count how many of each city\u2019s orders were returned.', key: `=COUNTIFS(${OC},$A2,${OG},"Yes")`,
+          prompt: { text: 'Write an Excel formula that counts Orders rows where City matches A2 {and} Returned equals {ret}, using absolute ranges.', blanks: { and: ['and', 'or'], ret: ['"Yes"', '"No"'] }, build: s => s.and === 'and' ? `=COUNTIFS(${OC},$A2,${OG},${s.ret})` : `=COUNTIF(${OC},$A2)+COUNTIF(${OG},${s.ret})` },
+          cands: [`=COUNTIFS(${OC},$A2,${OG},"Yes")`, `=COUNTIFS(${OC},$A2,${OG},"No")`, `=COUNTIFS(${OC},$A2,${OG},Yes)`, `=COUNTIFS(${OC},$A2)`, `=COUNTIFS(${OG},"Yes")`, `=COUNTIFS(${OC},$A2,${OD},"Yes")`, `=COUNTIFS(${OC},"Yes",${OG},$A2)`, `=COUNTIF(${OC},$A2)+COUNTIF(${OG},"Yes")`, `=COUNTIF(${OG},"Yes")`, `=SUMIFS(${OE},${OC},$A2,${OG},"Yes")`] },
+        { id: 's4', title: 'Return rate', tab: 'Workbench', ai: 'H2', xl: 'I2', fill: 6, task: 'Work out each city\u2019s return rate: returned orders divided by all its orders.', key: `=COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTIF(${OC},$A2)`,
+          prompt: { text: 'Write an Excel formula that divides the number of {top} by the number of {bottom}.', blanks: { top: ['returned orders for the city in A2', 'orders for the city in A2', 'returned orders in all cities'], bottom: ['orders for the city in A2', 'orders in all cities', 'returned orders in all cities'] }, build: s => { const T = { 'returned orders for the city in A2': `COUNTIFS(${OC},$A2,${OG},"Yes")`, 'orders for the city in A2': `COUNTIF(${OC},$A2)`, 'returned orders in all cities': `COUNTIF(${OG},"Yes")`, 'orders in all cities': `COUNTA(${OC})` }; return `=${T[s.top]}/${T[s.bottom]}` } },
+          cands: [`=COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTIF(${OC},$A2)`, `=COUNTIF(${OC},$A2)/COUNTIFS(${OC},$A2,${OG},"Yes")`, `=COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTA(${OC})`, `=COUNTIFS(${OC},$A2,${OG},"No")/COUNTIF(${OC},$A2)`, `=COUNTIFS(${OG},"Yes")/COUNTIF(${OC},$A2)`, `=COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTIFS(${OG},"Yes")`, `=COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTIF(${OC},$A2)*100`, `=IFERROR(COUNTIFS(${OC},$A2,${OG},"Yes")/COUNTIF(${OC},$A2),0)`, `=IFERROR(COUNTIF(${OG},"Yes")/60,0)`, `=COUNTIF(${OG},"Yes")/COUNTIF(${OC},$A2)`] },
+        { id: 's5', title: 'Kochi laptop revenue', tab: 'Workbench', ai: 'B9', xl: 'C9', task: 'Find one number for the CFO: revenue from Laptops sold in Kochi.', key: `=SUMIFS(${OF},${OC},"Kochi",${OD},"Laptops")`,
+          prompt: { text: 'Write an Excel formula that adds up {val} on the Orders tab where City is {city} and Category is {cat}.', blanks: { val: ['Revenue', 'Units'], city: ['"Kochi"', '"Chennai"'], cat: ['"Laptops"', '"Phones"'] }, build: s => `=SUMIFS(${A('Orders', s.val)},${OC},${s.city},${OD},${s.cat})` },
+          cands: [`=SUMIFS(${OF},${OC},"Kochi",${OD},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi",${OD},"Phones")`, `=SUMIFS(${OE},${OC},"Kochi",${OD},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi")`, `=SUMIFS(${OF},${OD},"Kochi",${OC},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi",${OD},"Laptop")`, `=SUMIFS(${OF},${OC},"Chennai",${OD},"Laptops")`, `=SUMIF(${OC},"Kochi",${OF})`, `=SUMIF(${OD},"Laptops",${OF})`, `=SUMIF(${OC},"Kochi",${OF})+SUMIF(${OD},"Laptops",${OF})`, `=COUNTIFS(${OC},"Kochi",${OD},"Laptops")`] },
+      ],
+      decision: { q: 'Operations can fund one returns audit next quarter. Which city should it go to?', options: () => CITIES.slice(), correct: k => { const r = [2, 3, 4, 5, 6].map(i => k('Workbench', 'I' + i)); return CITIES.indexOf(CITY_ORDER[r.indexOf(Math.max(...r))]) }, why: 'The audit belongs where the return rate is highest, not where returns are most numerous. A busy city can have more returns simply because it sells more.' }
+    },
+    {
+      id: 'w2', title: 'Incentive payouts', codeHash: '1sna8vi', walkHash: '3roi53',
+      problem: 'The sales head must sign off quarterly bonuses today. People at or above target earn 10% of what they achieved, people at 90% of target or more earn 4%, and everyone else earns nothing. Finance has set the bonus budget at \u20b975,000 (cell B17 of the Team sheet).',
+      tabs: { Team: { data: team, fmt: { C: 'inr', D: 'inr', F: 'pct', G: 'pct', J: 'inr', K: 'inr', N: 'inr', O: 'inr', B: 'inr', } } },
+      start: 'Team',
+      fns: ['IF', 'IFS', 'SWITCH', 'IFERROR', 'ROUND', 'SUM', 'SUMIF', 'AND', 'MAX', 'COUNTIF'],
+      steps: [
+        { id: 's1', title: 'Attainment', tab: 'Team', ai: 'F2', xl: 'G2', fill: 13, task: 'Work out each person\u2019s attainment: Achieved divided by Target.', key: '=$D2/$C2',
+          prompt: { text: 'Write an Excel formula that divides {top} by {bottom}.', blanks: { top: ['Achieved ($D2)', 'Target ($C2)'], bottom: ['Target ($C2)', 'Achieved ($D2)'] }, build: s => `=${s.top.match(/\((.*)\)/)[1]}/${s.bottom.match(/\((.*)\)/)[1]}` },
+          cands: ['=$D2/$C2', '=$C2/$D2', '=$D2-$C2', '=$D2/$C$2', '=$D$2/$C2', '=ROUND($D2/$C2,3)', '=ROUND($C2/$D2,3)', '=ROUND($D2/$C2,0)', '=ROUND($D2/$C2*100,3)', '=IFERROR($D2/$C2,0)', '=MAX($D2/$C2,1)'] },
+        { id: 's2', title: 'Performance band', tab: 'Team', ai: 'H2', xl: 'I2', fill: 13, task: 'Label each person "Exceeded" (100% of target or more), "Close" (90% up to 100%) or "Below" (under 90%).', key: '=IFS($D2/$C2>=1,"Exceeded",$D2/$C2>=0.9,"Close",TRUE,"Below")',
+          prompt: { text: 'Write an Excel formula that returns "Exceeded" if $D2/$C2 is at least {t1}, "Close" if it is at least {t2}, and "Below" otherwise. Check the conditions {order}.', blanks: { t1: ['1', '100'], t2: ['0.9', '90'], order: ['from highest to lowest', 'from lowest to highest'] }, build: s => s.order === 'from highest to lowest' ? `=IFS($D2/$C2>=${s.t1},"Exceeded",$D2/$C2>=${s.t2},"Close",TRUE,"Below")` : `=IFS($D2/$C2>=${s.t2},"Close",$D2/$C2>=${s.t1},"Exceeded",TRUE,"Below")` },
+          cands: ['=IFS($D2/$C2>=1,"Exceeded",$D2/$C2>=0.9,"Close",TRUE,"Below")', '=IFS($D2/$C2>=0.9,"Close",$D2/$C2>=1,"Exceeded",TRUE,"Below")', '=IFS($D2/$C2>=100,"Exceeded",$D2/$C2>=90,"Close",TRUE,"Below")', '=IFS($D2/$C2>=1,"Exceeded",$D2/$C2>=0.9,"Close")', '=IFS($D2/$C2>1,"Exceeded",$D2/$C2>0.9,"Close",TRUE,"Below")', '=IFS($D2>=$C2,"Exceeded",$D2>=0.9*$C2,"Close",TRUE,"Below")', '=IFS($C2/$D2>=1,"Exceeded",$C2/$D2>=0.9,"Close",TRUE,"Below")', '=IF($D2>=$C2,"Exceeded",IF($D2>=0.9*$C2,"Close","Below"))', '=IF($D2>=$C2,"Exceeded","Below")', '=IF($D2>=0.9*$C2,"Close",IF($D2>=$C2,"Exceeded","Below"))', '=SWITCH(TRUE,$D2>=$C2,"Exceeded",$D2>=0.9*$C2,"Close","Below")'] },
+        { id: 's3', title: 'Bonus', tab: 'Team', ai: 'J2', xl: 'K2', fill: 13, task: 'Work out each bonus: 10% of Achieved at or above target, 4% of Achieved from 90% of target, nothing below that.', key: '=IF($D2>=$C2,$D2*0.1,IF($D2>=0.9*$C2,$D2*0.04,0))',
+          prompt: { text: 'Write an Excel formula: if Achieved ($D2) is at least Target ($C2), return 10% of $D2; otherwise, if $D2 is {range}, return 4% of $D2; otherwise return 0.', blanks: { range: ['at least 90% of $C2', 'between 90% and 99% of $C2'] }, build: s => s.range === 'at least 90% of $C2' ? '=IF($D2>=$C2,$D2*0.1,IF($D2>=0.9*$C2,$D2*0.04,0))' : '=IF($D2>=$C2,$D2*0.1,IF(AND($D2>=$C2*0.9,$D2<=$C2*0.99),$D2*0.04,0))' },
+          cands: ['=IF($D2>=$C2,$D2*0.1,IF($D2>=0.9*$C2,$D2*0.04,0))', '=IF($D2>=$C2,$D2*0.1,IF(AND($D2>=$C2*0.9,$D2<=$C2*0.99),$D2*0.04,0))', '=IF($D2>=$C2,$D2*0.1,IF($D2>=0.9*$C2,$D2*0.04))', '=IF($D2>$C2,$D2*0.1,IF($D2>0.9*$C2,$D2*0.04,0))', '=IF($D2>=$C2,$C2*0.1,IF($D2>=0.9*$C2,$C2*0.04,0))', '=IF($D2>=$C2,$D2*10%,IF($D2>=90%*$C2,$D2*4%,0))', '=IF($D2>=0.9*$C2,$D2*0.04,IF($D2>=$C2,$D2*0.1,0))', '=IF($D2>=$C2,$D2*0.1,0)', '=IFS($D2>=$C2,$D2*0.1,$D2>=0.9*$C2,$D2*0.04,TRUE,0)', '=IFS($D2>=0.9*$C2,$D2*0.04,$D2>=$C2,$D2*0.1,TRUE,0)', '=AND($D2>=$C2,$D2*0.1)'] },
+        { id: 's4', title: 'Region name', tab: 'Team', ai: 'L2', xl: 'M2', fill: 13, task: 'Turn each region code into a name: N North, S South, E East, W West, anything else "Unknown".', key: '=SWITCH($B2,"N","North","S","South","E","East","W","West","Unknown")',
+          prompt: { text: 'Write an Excel formula that converts the code in $B2: N to North, S to South, E to East, W to West, and {dflt} for any other code.', blanks: { dflt: ['"Unknown"', 'nothing'] }, build: s => s.dflt === 'nothing' ? '=SWITCH($B2,"N","North","S","South","E","East","W","West")' : '=SWITCH($B2,"N","North","S","South","E","East","W","West","Unknown")' },
+          cands: ['=SWITCH($B2,"N","North","S","South","E","East","W","West","Unknown")', '=SWITCH($B2,"N","North","S","South","E","East","W","West")', '=SWITCH($B2,"North","N","South","S","East","E","West","W","Unknown")', '=SWITCH($A2,"N","North","S","South","E","East","W","West","Unknown")', '=SWITCH($B2,"N","North","S","South","E","West","W","East","Unknown")', '=SWITCH($B2,"N","North","S","South","E","East","W","West","")', '=IFS($B2="N","North",$B2="S","South",$B2="E","East",$B2="W","West",TRUE,"Unknown")', '=IFS($B2="N","North",$B2="S","South",$B2="E","East",$B2="W","West")', '=IF($B2="N","North",IF($B2="S","South",IF($B2="E","East","West")))', '=IF($B2="N","North","Unknown")'] },
+        { id: 's5', title: 'Average order value', tab: 'Team', ai: 'N2', xl: 'O2', fill: 13, task: 'Work out average order value: Achieved divided by Orders, showing "No orders" where there are none.', key: '=IFERROR($D2/$E2,"No orders")',
+          prompt: { text: 'Write an Excel formula that divides $D2 by $E2 and, if that gives an error, shows {txt}.', blanks: { txt: ['"No orders"', '0', 'nothing'] }, build: s => s.txt === 'nothing' ? '=$D2/$E2' : `=IFERROR($D2/$E2,${s.txt})` },
+          cands: ['=IFERROR($D2/$E2,"No orders")', '=IFERROR($E2/$D2,"No orders")', '=IFERROR($D2/$E2,0)', '=IFERROR($D2,$E2)', '=IFERROR($D2/$E2,"")', '=IF($E2=0,"No orders",$D2/$E2)', '=IF($E2=0,$D2/$E2,"No orders")', '=IF($D2=0,"No orders",$D2/$E2)', '=ROUND($D2/$E2,0)', '=$D2/$E2'] },
+        { id: 's6', title: 'Total payout', tab: 'Team', ai: 'B16', xl: 'C16', task: 'Add up your checked Excel bonus column (K) to get the total payout.', key: '=SUM(K2:K13)',
+          prompt: { text: 'Write an Excel formula that adds up {rng}.', blanks: { rng: ['the bonuses in K2:K13', 'the achieved amounts in D2:D13', 'the bonuses in K2:K12'] }, build: s => `=SUM(${s.rng.split(' ').pop()})` },
+          cands: ['=SUM(K2:K13)', '=SUM(D2:D13)', '=SUM(K2:K12)', '=SUM(K3:K13)', '=SUM(C2:C13)*0.1', '=SUM(K2,K13)', '=SUMIF(K2:K13,">0")', '=SUMIF(I2:I13,"Exceeded",K2:K13)', '=MAX(K2:K13)', '=COUNTIF(K2:K13,">0")'] },
+      ],
+      decision: { q: 'Does the bonus payout fit within the \u20b975,000 budget?', options: () => ['The payout fits within the budget', 'The payout is over budget by less than ₹10,000', 'The payout is over budget by more than ₹10,000'], correct: k => { const d = k('Team', 'C16') - 75000; return d <= 0 ? 0 : d < 10000 ? 1 : 2 }, why: 'The payout comes to ₹78,700, which is ₹3,700 over. A formula that only pays 4% "between 90% and 99%" pays Meena nothing at 99.5% of target, and the payout then looks within budget.' }
+    },
+    {
+      id: 'w3', title: 'Complaint escalation', codeHash: '1eyd9ob', walkHash: '3ra0os',
+      problem: 'The customer experience head wants to clear open high-priority complaints this week: pull them out, rank them by how long they have been open, list the Kochi ones for an escalation email, and call the right store manager first.',
+      tabs: { Complaints: { data: complaints }, Stores: { data: stores }, Workbench: { data: bench3 } },
+      start: 'Workbench',
+      fns: ['FILTER', 'SORT', 'SORTBY', 'TEXTJOIN', 'XLOOKUP', 'VLOOKUP', 'INDEX', 'MATCH', 'UNIQUE', 'CONCAT'],
+      steps: [
+        { id: 's1', title: 'Open high-priority complaints', tab: 'Workbench', ai: 'A2', xl: 'H2', task: 'List every complaint that is High priority and still Open, with all six columns from the Complaints tab.', key: `=${FILT}`,
+          prompt: { text: 'Write an Excel formula that returns the rows of Complaints!A2:F37 where Priority is {pri} {join} Status is {sta}.', blanks: { pri: ['"High"', '"Medium"'], join: ['and', 'or'], sta: ['"Open"', '"Closed"'] }, build: s => `=FILTER(Complaints!A2:F${NC},(${C('D')}=${s.pri})${s.join === 'and' ? '*' : '+'}(${C('E')}=${s.sta}))` },
+          cands: [`=${FILT}`, `=FILTER(Complaints!A2:F${NC},(${C('D')}="High")+(${C('E')}="Open"))`, `=FILTER(Complaints!A2:F${NC},(${C('D')}="Medium")*(${C('E')}="Open"))`, `=FILTER(Complaints!A2:F${NC},(${C('D')}="High")*(${C('E')}="Closed"))`, `=FILTER(Complaints!A2:A${NC},${HI})`, `=FILTER(Complaints!A2:F${NC},${C('D')}="High")`, `=FILTER(Complaints!A2:F${NC},${HI},"None")`, `=FILTER(Complaints!A2:F${NC},AND(${C('D')}="High",${C('E')}="Open"))`, `=FILTER(Complaints!A2:F${NC},(${C('D')}="High")*(${C('F')}>5))`, `=SORT(${FILT},6,-1)`, `=UNIQUE(${C('D')})`] },
+        { id: 's2', title: 'Longest open first', tab: 'Workbench', ai: 'A40', xl: 'H40', task: 'Sort that list so the complaint open longest comes first. H2# means everything your Excel formula in H2 returned.', key: `=SORT(${FILT},6,-1)`,
+          prompt: { text: 'Write an Excel formula that sorts the list in H2# by column {col} in {ord} order.', blanks: { col: ['6 (Days open)', '1 (Complaint ID)', '2 (Store)'], ord: ['descending', 'ascending'] }, build: s => `=SORT(H2#,${parseInt(s.col)},${s.ord === 'descending' ? -1 : 1})` },
+          cands: ['=SORT(H2#,6,-1)', `=SORT(${FILT},6,-1)`, '=SORT(H2#,6,1)', '=SORT(H2#,1,-1)', '=SORT(H2#,-1,6)', '=SORT(H2#,6)', '=SORT(H2:M9,6,-1)', `=SORT(Complaints!A2:F${NC},6,-1)`, '=SORTBY(H2:M9,M2:M9,-1)', '=SORTBY(H2:M9,M2:M9,1)', '=FILTER(H2:M9,M2:M9>5)'] },
+        { id: 's3', title: 'Kochi escalation list', tab: 'Workbench', ai: 'P2', xl: 'Q2', task: 'Join the IDs of open high-priority Kochi complaints into one cell, separated by a comma and a space.', key: `=TEXTJOIN(", ",TRUE,FILTER(${C('A')},(${C('C')}="Kochi")*${HI}))`,
+          prompt: { text: 'Write an Excel formula that joins, with {sep} between them, the {what} of complaints where City is "Kochi", Priority is "High" and Status is "Open".', blanks: { sep: ['", "', '","'], what: ['Complaint IDs', 'Stores'] }, build: s => `=TEXTJOIN(${s.sep},TRUE,FILTER(${C(s.what === 'Stores' ? 'B' : 'A')},(${C('C')}="Kochi")*${HI}))` },
+          cands: [`=TEXTJOIN(", ",TRUE,FILTER(${C('A')},(${C('C')}="Kochi")*${HI}))`, `=TEXTJOIN(",",TRUE,FILTER(${C('A')},(${C('C')}="Kochi")*${HI}))`, `=TEXTJOIN("; ",TRUE,FILTER(${C('A')},(${C('C')}="Kochi")*${HI}))`, `=TEXTJOIN(", ",TRUE,FILTER(${C('A')},${C('C')}="Kochi"))`, `=TEXTJOIN(", ",TRUE,FILTER(${C('B')},(${C('C')}="Kochi")*${HI}))`, `=TEXTJOIN(", ",TRUE,${C('A')})`, '=TEXTJOIN(", ",TRUE,FILTER(H2:H9,J2:J9="Kochi"))', `=CONCAT(FILTER(${C('A')},(${C('C')}="Kochi")*${HI}))`, `=FILTER(${C('A')},(${C('C')}="Kochi")*${HI})`, '=CONCAT(H2:H9)'] },
+        { id: 's4', title: 'Manager to call', tab: 'Workbench', ai: 'P3', xl: 'Q3', task: 'Find the manager of the store at the top of your sorted Excel list. The store code is in I40.', key: '=XLOOKUP(I40,Stores!A2:A9,Stores!B2:B9)',
+          prompt: { text: 'Write an Excel formula that looks up {val} in Stores!A2:A9 and returns the matching value from {ret}.', blanks: { val: ['I40 (top store)', 'H40 (top complaint ID)'], ret: ['Stores!B2:B9 (Manager)', 'Stores!C2:C9 (Extension)'] }, build: s => `=XLOOKUP(${s.val.split(' ')[0]},Stores!A2:A9,${s.ret.split(' ')[0]})` },
+          cands: ['=XLOOKUP(I40,Stores!A2:A9,Stores!B2:B9)', '=XLOOKUP(H40,Stores!A2:A9,Stores!B2:B9)', '=XLOOKUP(I40,Stores!A2:A9,Stores!C2:C9)', '=XLOOKUP(I40,Stores!B2:B9,Stores!A2:A9)', '=XLOOKUP(I41,Stores!A2:A9,Stores!B2:B9)', '=VLOOKUP(I40,Stores!A2:C9,2,FALSE)', '=VLOOKUP(I40,Stores!A2:C9,3,FALSE)', '=VLOOKUP(I40,Stores!B2:C9,2,FALSE)', '=INDEX(Stores!B2:B9,MATCH(I40,Stores!A2:A9,0))', '=INDEX(Stores!A2:A9,MATCH(I40,Stores!A2:A9,0))', '=MATCH(I40,Stores!A2:A9,0)'] },
+        { id: 's5', title: 'Extension', tab: 'Workbench', ai: 'P4', xl: 'Q4', task: 'Find that manager\u2019s phone extension.', key: '=XLOOKUP(I40,Stores!A2:A9,Stores!C2:C9)',
+          prompt: { text: 'Write an Excel formula that uses VLOOKUP, with an exact match, to find {val} in Stores!A2:C9 and return column {col}.', blanks: { val: ['I40 (top store)', 'H40 (top complaint ID)'], col: ['3 (Extension)', '2 (Manager)'] }, build: s => `=VLOOKUP(${s.val.split(' ')[0]},Stores!A2:C9,${parseInt(s.col)},FALSE)` },
+          cands: ['=XLOOKUP(I40,Stores!A2:A9,Stores!C2:C9)', '=XLOOKUP(I40,Stores!A2:A9,Stores!B2:B9)', '=XLOOKUP(Q3,Stores!B2:B9,Stores!C2:C9)', '=XLOOKUP(H40,Stores!A2:A9,Stores!C2:C9)', '=VLOOKUP(I40,Stores!A2:C9,3,FALSE)', '=VLOOKUP(I40,Stores!A2:C9,2,FALSE)', '=VLOOKUP(I40,Stores!A2:C9,4,FALSE)', '=INDEX(Stores!C2:C9,MATCH(I40,Stores!A2:A9,0))', '=MATCH(I40,Stores!A2:A9,0)'] },
+      ],
+      decision: { q: 'Whom do you call first?', options: () => stores.slice(1).map(s => s[1]), correct: k => stores.slice(1).map(s => s[1]).indexOf(k('Workbench', 'Q3')), why: 'The complaint that has waited longest sets the order of calls. Sorting first, then looking up, gives you a name and a number in two formulas.' }
+    },
+    {
+      id: 'w4', title: 'Product master clean-up', codeHash: '1rxpaw0', walkHash: '3kx2u5',
+      problem: 'An old warehouse system exports each product as one long text string. Before migrating, the IT head wants the records split into columns, supplier contacts shortened, and a count of products per category, to decide which category to migrate first.',
+      tabs: { Legacy: { data: legacy } },
+      start: 'Legacy',
+      fns: ['TEXTSPLIT', 'TEXTBEFORE', 'TEXTAFTER', 'LEFT', 'RIGHT', 'MID', 'VALUE', 'REGEXEXTRACT', 'CONCAT', 'UNIQUE', 'COUNTIF'],
+      steps: [
+        { id: 's1', title: 'Split the record', tab: 'Legacy', ai: 'C2', xl: 'F2', fill: 21, task: 'Split each raw record in column A into product code, category and city, one per column.', key: '=TEXTSPLIT($A2," | ")',
+          prompt: { text: 'Write an Excel formula that splits $A2 into columns wherever it finds {sep}.', blanks: { sep: ['" | "', '"|"', '"-"'] }, build: s => `=TEXTSPLIT($A2,${s.sep})` },
+          cands: ['=TEXTSPLIT($A2," | ")', '=TEXTSPLIT($A2,"|")', '=TEXTSPLIT($A2,"-")', '=TEXTSPLIT($B2," | ")', '=TEXTSPLIT($A2," |")', '=TEXTBEFORE($A2," | ")', '=TEXTAFTER($A2," | ")', '=TEXTAFTER($A2," | ",2)', '=LEFT($A2,8)', '=MID($A2,12,20)'] },
+        { id: 's2', title: 'Prefix', tab: 'Legacy', ai: 'I2', xl: 'J2', fill: 21, task: 'Pull out the prefix: the letters before the hyphen.', key: '=TEXTBEFORE($A2,"-")',
+          prompt: { text: 'Write an Excel formula that returns the text in $A2 {where} the first hyphen.', blanks: { where: ['before', 'after'] }, build: s => s.where === 'before' ? '=TEXTBEFORE($A2,"-")' : '=TEXTAFTER($A2,"-")' },
+          cands: ['=TEXTBEFORE($A2,"-")', '=TEXTBEFORE($A2," ")', '=TEXTBEFORE($A2,"-",2)', '=TEXTBEFORE($B2,"-")', '=TEXTAFTER($A2,"-")', '=LEFT($A2,3)', '=LEFT($A2,4)', '=LEFT($A2,FIND("-",$A2))', '=LEFT($A2,FIND("-",$A2)-1)', '=RIGHT($A2,3)', '=MID($A2,1,3)', '=MID($A2,2,3)'] },
+        { id: 's3', title: 'Number', tab: 'Legacy', ai: 'K2', xl: 'L2', fill: 21, task: 'Pull out the four digits after the hyphen, as a number.', key: '=VALUE(MID($A2,5,4))',
+          prompt: { text: 'Write an Excel formula that extracts {what} from the product code in $F2 and converts it to a number.', blanks: { what: ['the text after the hyphen', 'the first three characters', 'the text before the hyphen'] }, build: s => s.what === 'the text after the hyphen' ? '=VALUE(TEXTAFTER($F2,"-"))' : s.what === 'the first three characters' ? '=VALUE(LEFT($F2,3))' : '=VALUE(TEXTBEFORE($F2,"-"))' },
+          cands: ['=VALUE(TEXTAFTER($F2,"-"))', '=VALUE(TEXTAFTER($A2,"-"))', '=VALUE(MID($A2,5,4))', '=VALUE(MID($A2,4,4))', '=VALUE(LEFT($A2,3))', '=VALUE(RIGHT($F2,4))', '=VALUE(RIGHT($A2,4))', '=VALUE(TEXTBEFORE(TEXTAFTER($A2,"-")," "))', '=TEXTAFTER($F2,"-")+0', '=REGEXEXTRACT($A2,"[A-Z]+")', '=MID($F2,5,3)'] },
+        { id: 's4', title: 'Contact short name', tab: 'Legacy', ai: 'M2', xl: 'N2', fill: 21, task: 'Shorten each supplier contact in column B to first name plus last initial, for example "Amit S.".', key: '=TEXTBEFORE($B2," ")&" "&LEFT(TEXTAFTER($B2," "),1)&"."',
+          prompt: { text: 'Write an Excel formula that returns the first name from $B2, a space, the {which} letter of the last name, and {end}.', blanks: { which: ['first', 'last'], end: ['a full stop', 'nothing else'] }, build: s => `=TEXTBEFORE($B2," ")&" "&${s.which === 'first' ? 'LEFT(TEXTAFTER($B2," "),1)' : 'RIGHT($B2,1)'}${s.end === 'a full stop' ? '&"."' : ''}` },
+          cands: ['=TEXTBEFORE($B2," ")&" "&LEFT(TEXTAFTER($B2," "),1)&"."', '=TEXTBEFORE($B2," ")&" "&RIGHT($B2,1)&"."', '=TEXTBEFORE($B2," ")&" "&LEFT(TEXTAFTER($B2," "),1)', '=TEXTBEFORE($B2," ")&LEFT(TEXTAFTER($B2," "),1)&"."', '=TEXTAFTER($B2," ")&" "&LEFT(TEXTBEFORE($B2," "),1)&"."', '=LEFT($B2,FIND(" ",$B2))&MID($B2,FIND(" ",$B2)+1,1)&"."', '=LEFT($B2,4)&" "&MID($B2,6,1)&"."', '=CONCAT(TEXTBEFORE($B2," ")," ",LEFT(TEXTAFTER($B2," "),1),".")', '=CONCAT(TEXTBEFORE($B2," "),LEFT(TEXTAFTER($B2," "),1))', '=TEXTAFTER($B2," ")'] },
+        { id: 's5', title: 'Category list', tab: 'Legacy', ai: 'O2', xl: 'P2', task: 'List each category once, using your checked Excel category column (G).', key: '=UNIQUE($G$2:$G$21)',
+          prompt: { text: 'Write an Excel formula that lists each distinct value in {rng}.', blanks: { rng: ['$G$2:$G$21 (categories)', '$H$2:$H$21 (cities)', '$F$2:$F$21 (codes)'] }, build: s => `=UNIQUE(${s.rng.split(' ')[0]})` },
+          cands: ['=UNIQUE($G$2:$G$21)', '=UNIQUE($H$2:$H$21)', '=UNIQUE($F$2:$F$21)', '=UNIQUE($A$2:$A$21)', '=UNIQUE($G$2:$G$5)', '=SORT(UNIQUE($G$2:$G$21))', '=COUNTA(UNIQUE($G$2:$G$21))', '=COUNTIF($G$2:$G$21,$G$2:$G$21)', '=TEXTJOIN(", ",TRUE,UNIQUE($G$2:$G$21))'] },
+        { id: 's6', title: 'Products per category', tab: 'Legacy', ai: 'R2', xl: 'S2', fill: 5, task: 'Count the products in each category listed in column Q.', key: '=COUNTIF($G$2:$G$21,$Q2)',
+          prompt: { text: 'Write an Excel formula that counts the cells in {rng} equal to $Q2.', blanks: { rng: ['$G$2:$G$21', 'G2:G21', '$Q$2:$Q$5'] }, build: s => `=COUNTIF(${s.rng},$Q2)` },
+          cands: ['=COUNTIF($G$2:$G$21,$Q2)', '=COUNTIF(G2:G21,$Q2)', '=COUNTIF($G$2:$G$21,"$Q2")', '=COUNTIF($H$2:$H$21,$Q2)', '=COUNTIF($A$2:$A$21,$Q2)', '=COUNTIF($A$2:$A$21,"*"&$Q2&"*")', '=COUNTIF($Q$2:$Q$5,$Q2)', '=COUNTIFS($G$2:$G$21,$Q2)', '=COUNTA($G$2:$G$21)', '=UNIQUE($G$2:$G$21)'] },
+      ],
+      decision: { q: 'The IT head will migrate the largest category first. Which one?', options: () => CATS.slice(), correct: k => { const cs = ['Audio', 'Laptops', 'Accessories', 'Phones'], n = [2, 3, 4, 5].map(i => k('Legacy', 'S' + i)); return CATS.indexOf(cs[n.indexOf(Math.max(...n))]) }, why: 'Migrating the largest category first clears the most records for the effort of one mapping exercise.' }
+    },
+    {
+      id: 'w5', title: 'Board pack', codeHash: '18l4y21', walkHash: '3wsfhc',
+      problem: 'The CEO wants one recommendation for next quarter: where to expand, fix or exit. Build the views a board would ask for, work out net revenue after returns, and make the call.',
+      tabs: { Orders: { data: orders, fmt: { F: 'inr' } }, Board: { data: board, fmt: { B: 'inr', C: 'pct', D: 'inr', E: 'inr' } } },
+      start: 'Pivot',
+      fns: ['LET', 'LAMBDA', 'ROUND', 'SUM', 'SUMIFS', 'AVERAGEIFS', 'COUNTIFS', 'MAXIFS', 'XLOOKUP', 'IFERROR'],
+      steps: [
+        { id: 's1', kind: 'pivot', title: 'Revenue by city and category', task: 'Build a pivot of the Orders tab: City in rows, Category in columns, sum of Revenue.', key: PIV('City', 'Category', 'Sum', 'Revenue'),
+          prompt: { text: 'Build a pivot from the Orders tab with {rows} in rows, {cols} in columns, showing the {agg} of {val}.', blanks: { rows: ['City', 'Category', 'Month'], cols: ['Category', 'City', '(none)'], agg: ['Sum', 'Average', 'Count'], val: ['Revenue', 'Units', 'Fulfilment days'] }, build: s => PIV(s.rows, s.cols === '(none)' ? '' : s.cols, s.agg, s.val) },
+          pcands: [PIV('City', 'Category', 'Sum', 'Revenue'), PIV('Category', 'City', 'Sum', 'Revenue'), PIV('City', 'Category', 'Sum', 'Units'), PIV('City', 'Category', 'Average', 'Revenue'), PIV('City', 'Category', 'Count', 'Order ID'), PIV('City', '', 'Sum', 'Revenue'), PIV('Month', 'Category', 'Sum', 'Revenue'), PIV('City', 'Category', 'Sum', 'Revenue', 'Returned', 'No')] },
+        { id: 's2', kind: 'pivot', title: 'Delivery speed by city', task: 'Build a pivot of the Orders tab: City in rows, no columns, average of Fulfilment days.', key: PIV('City', '', 'Average', 'Fulfilment days'),
+          prompt: { text: 'Build a pivot from the Orders tab with {rows} in rows and no columns, showing the {agg} of {val}.', blanks: { rows: ['City', 'Category'], agg: ['Average', 'Sum'], val: ['Fulfilment days', 'Revenue'] }, build: s => PIV(s.rows, '', s.agg, s.val) },
+          pcands: [PIV('City', '', 'Average', 'Fulfilment days'), PIV('City', '', 'Sum', 'Fulfilment days'), PIV('City', '', 'Average', 'Revenue'), PIV('Category', '', 'Average', 'Fulfilment days'), PIV('City', 'Category', 'Average', 'Fulfilment days'), PIV('City', '', 'Count', 'Fulfilment days'), PIV('Month', '', 'Average', 'Fulfilment days'), PIV('City', '', 'Average', 'Units')] },
+        { id: 's3', kind: 'pivot', title: 'Returns by city and category', task: 'Build a pivot of the Orders tab: City in rows, Category in columns, count of Order ID, filtered to Returned = Yes.', key: PIV('City', 'Category', 'Count', 'Order ID', 'Returned', 'Yes'),
+          prompt: { text: 'Build a pivot from the Orders tab with City in rows and Category in columns, showing the count of Order ID, filtered to {ff} = {fv}.', blanks: { ff: ['Returned', 'Month'], fv: ['Yes', 'No', 'Jan'] }, build: s => PIV('City', 'Category', 'Count', 'Order ID', s.ff, s.fv) },
+          pcands: [PIV('City', 'Category', 'Count', 'Order ID', 'Returned', 'Yes'), PIV('City', 'Category', 'Count', 'Order ID', 'Returned', 'No'), PIV('City', 'Category', 'Count', 'Order ID'), PIV('City', 'Category', 'Sum', 'Units', 'Returned', 'Yes'), PIV('Category', 'City', 'Count', 'Order ID', 'Returned', 'Yes'), PIV('City', '', 'Count', 'Order ID', 'Returned', 'Yes'), PIV('City', 'Category', 'Sum', 'Revenue', 'Returned', 'Yes'), PIV('City', 'Returned', 'Count', 'Order ID')] },
+        { id: 's4', title: 'Net revenue after returns', tab: 'Board', ai: 'D2', xl: 'E2', fill: 6, task: 'Work out each city\u2019s revenue after returns: revenue \u00d7 (1 \u2212 return rate).', key: '=$B2*(1-$C2)',
+          prompt: { text: 'Write an Excel formula that multiplies the revenue in $B2 by {factor}.', blanks: { factor: ['(1 − the return rate in $C2)', 'the return rate in $C2', '(1 + the return rate in $C2)'] }, build: s => s.factor.startsWith('(1 −') ? '=$B2*(1-$C2)' : s.factor.startsWith('the') ? '=$B2*$C2' : '=$B2*(1+$C2)' },
+          cands: ['=$B2*(1-$C2)', '=$B2*$C2', '=$B2-$C2', '=$B2*(1+$C2)', '=$B2*1-$C2', '=ROUND($B2*(1-$C2),2)', '=ROUND($B2*$C2,2)', '=LET(rev,$B2,rate,$C2,rev*(1-rate))', '=LET(rev,$B2,rate,$C2,rev*rate)', '=LAMBDA(rev,rate,rev*(1-rate))($B2,$C2)', '=LAMBDA(rev,rate,rev*(1-rate))($C2,$B2)', '=SUM($B2,-$C2)'] },
+      ],
+      decision: { q: 'What is your recommendation to the board?', options: () => ['Fix Chennai: the second-highest revenue, but the slowest deliveries and the most returns, concentrated in laptops', 'Exit Chennai: the slowest deliveries and the lowest revenue', 'Expand Pune: the fastest deliveries and the highest revenue', 'Exit Kochi: the most returns of any city'], correct: () => 0, why: 'Chennai earns too much to walk away from, and its problem is specific: slow, frequently returned laptop orders. That is an operations fix, not an exit.' }
+    },
+  ];
+  const hash = s => { let h = 5381; for (const ch of String(s).trim().toUpperCase()) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h.toString(36) };
+  
+  return { WS, hash, CITIES, CATS, pdesc };
+})();
+
+
+// Function library cards (Excel syntax)
+const FN = {
+  UNIQUE: { what: 'Returns each distinct value in a range once, spilling the list down.', syn: 'UNIQUE(array, [by_col], [exactly_once])', args: [['array', 'The range to de-duplicate.'], ['by_col', 'Optional. TRUE compares columns instead of rows.'], ['exactly_once', 'Optional. TRUE returns only values that appear once.']], ex: '=UNIQUE(Orders!C2:C61)', watch: 'The result spills. Keep the cells below empty or you get #SPILL!.', gs: 'Same in Google Sheets.' },
+  SUM: { what: 'Adds numbers.', syn: 'SUM(number1, [number2], ...)', args: [['number1', 'A number, cell or range.']], ex: '=SUM(H2:H13)', watch: 'Text in the range is ignored, not counted as zero.', gs: 'Same in Google Sheets.' },
+  SUMIF: { what: 'Adds the values that meet one condition.', syn: 'SUMIF(range, criteria, [sum_range])', args: [['range', 'Where the condition is tested.'], ['criteria', 'The condition, e.g. "Kochi", A2 or ">1000".'], ['sum_range', 'The numbers to add, the same size as range.']], ex: '=SUMIF($C$2:$C$61, A2, $F$2:$F$61)', watch: 'Add $ to the ranges before filling down, or they slide with each row.', gs: 'Same in Google Sheets.' },
+  SUMIFS: { what: 'Adds the values that meet several conditions at once.', syn: 'SUMIFS(sum_range, criteria_range1, criteria1, [criteria_range2, criteria2], ...)', args: [['sum_range', 'The numbers to add. It comes first here, unlike SUMIF.'], ['criteria_range1', 'Where the first condition is tested.'], ['criteria1', 'The first condition.']], ex: '=SUMIFS(F2:F61, C2:C61, "Kochi", D2:D61, "Laptops")', watch: 'The sum range moves to the front. Mixing up SUMIF and SUMIFS argument order is the classic slip.', gs: 'Same in Google Sheets.' },
+  COUNT: { what: 'Counts cells that contain numbers.', syn: 'COUNT(value1, [value2], ...)', args: [['value1', 'A range or value.']], ex: '=COUNT(F2:F61)', watch: 'Text cells are skipped. Use COUNTA to count any non-empty cell.', gs: 'Same in Google Sheets.' },
+  COUNTA: { what: 'Counts non-empty cells.', syn: 'COUNTA(value1, [value2], ...)', args: [['value1', 'A range or value.']], ex: '=COUNTA(A2:A61)', watch: 'Counts text and numbers alike.', gs: 'Same in Google Sheets.' },
+  COUNTIF: { what: 'Counts the cells that meet one condition.', syn: 'COUNTIF(range, criteria)', args: [['range', 'The cells to test.'], ['criteria', 'The condition, e.g. A2, "Yes" or ">=5".']], ex: '=COUNTIF($C$2:$C$61, A2)', watch: 'Put operators inside quotes: ">=5", not >=5.', gs: 'Same in Google Sheets.' },
+  COUNTIFS: { what: 'Counts the rows that meet several conditions at once.', syn: 'COUNTIFS(criteria_range1, criteria1, [criteria_range2, criteria2], ...)', args: [['criteria_range1', 'Where the first condition is tested.'], ['criteria1', 'The first condition.']], ex: '=COUNTIFS(C2:C61, "Chennai", G2:G61, "Yes")', watch: 'Every range must be the same height.', gs: 'Same in Google Sheets.' },
+  AVERAGEIF: { what: 'Averages the values that meet one condition.', syn: 'AVERAGEIF(range, criteria, [average_range])', args: [['range', 'Where the condition is tested.'], ['criteria', 'The condition.'], ['average_range', 'The numbers to average.']], ex: '=AVERAGEIF(C2:C61, "Pune", H2:H61)', watch: 'Returns #DIV/0! when nothing matches.', gs: 'Same in Google Sheets.' },
+  AVERAGEIFS: { what: 'Averages the values that meet several conditions.', syn: 'AVERAGEIFS(average_range, criteria_range1, criteria1, ...)', args: [['average_range', 'The numbers to average. It comes first.'], ['criteria_range1', 'Where the first condition is tested.'], ['criteria1', 'The first condition.']], ex: '=AVERAGEIFS(H2:H61, C2:C61, "Chennai", D2:D61, "Laptops")', watch: 'Same argument order as SUMIFS.', gs: 'Same in Google Sheets.' },
+  MAXIFS: { what: 'The largest value among rows that meet conditions.', syn: 'MAXIFS(max_range, criteria_range1, criteria1, ...)', args: [['max_range', 'The numbers to search.'], ['criteria_range1', 'Where the condition is tested.'], ['criteria1', 'The condition.']], ex: '=MAXIFS(H2:H61, C2:C61, "Chennai")', watch: 'Returns 0 if nothing matches.', gs: 'Same in Google Sheets.' },
+  MAX: { what: 'The largest number.', syn: 'MAX(number1, [number2], ...)', args: [['number1', 'A number or range.']], ex: '=MAX(F2:F13)', watch: 'Ignores text.', gs: 'Same in Google Sheets.' },
+  ROUND: { what: 'Rounds a number to a set number of digits.', syn: 'ROUND(number, num_digits)', args: [['number', 'The value to round.'], ['num_digits', '0 for whole numbers, 2 for two decimals, -3 for thousands.']], ex: '=ROUND(D2*0.04, 0)', watch: 'Round the final figure, not every step, or small errors add up.', gs: 'Same in Google Sheets.' },
+  IF: { what: 'Returns one value if a test is true and another if it is false.', syn: 'IF(logical_test, value_if_true, [value_if_false])', args: [['logical_test', 'Something that is TRUE or FALSE, e.g. D2>=C2.'], ['value_if_true', 'Result when the test passes.'], ['value_if_false', 'Result otherwise. Can be another IF.']], ex: '=IF(D2>=C2, D2*0.1, 0)', watch: 'In a nested IF, the second test only runs when the first has failed. Do not repeat conditions the first test already settled.', gs: 'Same in Google Sheets.' },
+  IFS: { what: 'Checks conditions in order and returns the result for the first true one.', syn: 'IFS(test1, value1, [test2, value2], ...)', args: [['test1', 'The first condition.'], ['value1', 'Result if test1 is true.']], ex: '=IFS(F2>=1, "Exceeded", F2>=0.9, "Close", TRUE, "Below")', watch: 'Order matters: put the strictest threshold first. End with TRUE to catch everything else.', gs: 'Same in Google Sheets.' },
+  AND: { what: 'TRUE only if every condition is true.', syn: 'AND(logical1, [logical2], ...)', args: [['logical1', 'A condition.']], ex: '=AND(D2>=C2*0.9, D2<C2)', watch: 'Inside FILTER use multiplication instead: (cond1)*(cond2).', gs: 'Same in Google Sheets.' },
+  SWITCH: { what: 'Matches one value against a list and returns the paired result.', syn: 'SWITCH(expression, value1, result1, [value2, result2], ..., [default])', args: [['expression', 'The value to match, e.g. B2.'], ['value1, result1', 'A possible value and what to return for it.'], ['default', 'Optional. Returned when nothing matches.']], ex: '=SWITCH(B2, "N", "North", "S", "South", "Unknown")', watch: 'Without a default, an unmatched value gives #N/A.', gs: 'Same in Google Sheets.' },
+  IFERROR: { what: 'Replaces an error with a value you choose.', syn: 'IFERROR(value, value_if_error)', args: [['value', 'The formula that might fail.'], ['value_if_error', 'What to show instead.']], ex: '=IFERROR(D2/E2, "No orders")', watch: 'It hides every error, including real mistakes. Use it where you expect a specific one.', gs: 'Same in Google Sheets.' },
+  VLOOKUP: { what: 'Finds a value in the first column of a table and returns a value from another column.', syn: 'VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])', args: [['lookup_value', 'What to find.'], ['table_array', 'The table; the first column is searched.'], ['col_index_num', 'Which column to return, counting from 1.'], ['range_lookup', 'FALSE for an exact match. Leaving it out means approximate.']], ex: '=VLOOKUP(I2, Stores!A2:C9, 3, FALSE)', watch: 'Forgetting FALSE gives a wrong answer silently on unsorted data.', gs: 'Same in Google Sheets.' },
+  XLOOKUP: { what: 'Finds a value in one range and returns the matching value from another.', syn: 'XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found])', args: [['lookup_value', 'What to find.'], ['lookup_array', 'Where to search.'], ['return_array', 'What to return from the same position.'], ['if_not_found', 'Optional text to show when there is no match.']], ex: '=XLOOKUP(I2, Stores!A2:A9, Stores!B2:B9)', watch: 'Exact match by default, so no FALSE needed. Both ranges must be the same height.', gs: 'Same in Google Sheets.' },
+  INDEX: { what: 'Returns the value at a given row (and column) of a range.', syn: 'INDEX(array, row_num, [column_num])', args: [['array', 'The range.'], ['row_num', 'Which row.'], ['column_num', 'Which column.']], ex: '=INDEX(Stores!B2:B9, MATCH(I2, Stores!A2:A9, 0))', watch: 'Paired with MATCH, it does what XLOOKUP does in older Excel.', gs: 'Same in Google Sheets.' },
+  MATCH: { what: 'Returns the position of a value in a range.', syn: 'MATCH(lookup_value, lookup_array, [match_type])', args: [['lookup_value', 'What to find.'], ['lookup_array', 'Where to look.'], ['match_type', '0 for an exact match.']], ex: '=MATCH("CHN-01", Stores!A2:A9, 0)', watch: 'Use 0 unless the list is sorted.', gs: 'Same in Google Sheets.' },
+  FILTER: { what: 'Returns the rows of a range that meet your conditions.', syn: 'FILTER(array, include, [if_empty])', args: [['array', 'The rows to return.'], ['include', 'A TRUE/FALSE test of the same height. Join tests with * for AND, + for OR.'], ['if_empty', 'Optional. Shown when nothing matches.']], ex: '=FILTER(A2:F37, (D2:D37="High")*(E2:E37="Open"))', watch: 'Wrap each condition in brackets before multiplying them.', gs: 'Google Sheets: FILTER(range, condition1, [condition2, ...]), with each condition as its own argument and no if_empty.' },
+  SORT: { what: 'Sorts a range or a spilled result.', syn: 'SORT(array, [sort_index], [sort_order])', args: [['array', 'What to sort. A2# means everything A2 spilled.'], ['sort_index', 'Which column to sort by, counting from 1.'], ['sort_order', '1 ascending, -1 descending.']], ex: '=SORT(A2#, 6, -1)', watch: 'The column number counts within the array, not the sheet.', gs: 'Google Sheets: SORT(range, column, is_ascending) with TRUE/FALSE.' },
+  SORTBY: { what: 'Sorts one range by the values of another.', syn: 'SORTBY(array, by_array1, [sort_order1], ...)', args: [['array', 'What to sort.'], ['by_array1', 'The values to sort by.'], ['sort_order1', '1 or -1.']], ex: '=SORTBY(A2:A37, F2:F37, -1)', watch: 'The by_array must be the same height as array.', gs: 'Not in Google Sheets. Its SORT can sort by another range: SORT(A2:A37, F2:F37, FALSE).' },
+  TEXTJOIN: { what: 'Joins many values into one cell with a separator.', syn: 'TEXTJOIN(delimiter, ignore_empty, text1, [text2], ...)', args: [['delimiter', 'What goes between values, e.g. ", ".'], ['ignore_empty', 'TRUE skips blank cells.'], ['text1', 'A range, array or value.']], ex: '=TEXTJOIN(", ", TRUE, FILTER(A2:A37, C2:C37="Kochi"))', watch: 'Put the separator first, in quotes.', gs: 'Same in Google Sheets.' },
+  CONCAT: { what: 'Joins values with no separator.', syn: 'CONCAT(text1, [text2], ...)', args: [['text1', 'A value or range.']], ex: '=CONCAT(A2, "-", B2)', watch: 'The & operator does the same: =A2&"-"&B2.', gs: 'Google Sheets CONCAT takes two values; use CONCATENATE or &.' },
+  TEXTSPLIT: { what: 'Splits text into columns (and rows) at a separator.', syn: 'TEXTSPLIT(text, col_delimiter, [row_delimiter], [ignore_empty])', args: [['text', 'The text to split.'], ['col_delimiter', 'Where to cut, e.g. " | ".'], ['row_delimiter', 'Optional, to split into rows as well.']], ex: '=TEXTSPLIT(A2, " | ")', watch: 'The separator must match exactly, spaces included.', gs: 'Google Sheets: SPLIT(A2, " | ", FALSE).' },
+  TEXTBEFORE: { what: 'Returns the text before a separator.', syn: 'TEXTBEFORE(text, delimiter, [instance_num])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTBEFORE("TRX-9876", "-")  → TRX', watch: 'Returns #N/A if the separator is not found.', gs: 'Google Sheets: use REGEXEXTRACT or LEFT with FIND.' },
+  TEXTAFTER: { what: 'Returns the text after a separator.', syn: 'TEXTAFTER(text, delimiter, [instance_num])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTAFTER("TRX-9876", "-")  → 9876', watch: 'The result is text. Wrap it in VALUE to use it as a number.', gs: 'Google Sheets: use REGEXEXTRACT or MID with FIND.' },
+  LEFT: { what: 'Returns characters from the start of text.', syn: 'LEFT(text, [num_chars])', args: [['text', 'The text.'], ['num_chars', 'How many characters.']], ex: '=LEFT("Kolkata", 3)  → Kol', watch: 'Works only when the part you want has a fixed length.', gs: 'Same in Google Sheets.' },
+  RIGHT: { what: 'Returns characters from the end of text.', syn: 'RIGHT(text, [num_chars])', args: [['text', 'The text.'], ['num_chars', 'How many characters.']], ex: '=RIGHT("Bangalore", 4)  → lore', watch: 'Same fixed-length caution as LEFT.', gs: 'Same in Google Sheets.' },
+  MID: { what: 'Returns characters from the middle of text.', syn: 'MID(text, start_num, num_chars)', args: [['text', 'The text.'], ['start_num', 'Position of the first character.'], ['num_chars', 'How many characters.']], ex: '=MID("TRX-9876", 5, 4)  → 9876', watch: 'Positions start at 1.', gs: 'Same in Google Sheets.' },
+  LEN: { what: 'Counts the characters in text, spaces included.', syn: 'LEN(text)', args: [['text', 'The text.']], ex: '=LEN("Mumbai")  → 6', watch: 'Trailing spaces count. TRIM first if the data is messy.', gs: 'Same in Google Sheets.' },
+  FIND: { what: 'Returns the position of one piece of text inside another.', syn: 'FIND(find_text, within_text, [start_num])', args: [['find_text', 'What to find.'], ['within_text', 'Where to look.']], ex: '=FIND(" ", "Amit Sharma")  → 5', watch: 'Case-sensitive. SEARCH is not.', gs: 'Same in Google Sheets.' },
+  VALUE: { what: 'Turns text that looks like a number into a number.', syn: 'VALUE(text)', args: [['text', 'Text such as "9876".']], ex: '=VALUE(TEXTAFTER(C2, "-"))', watch: 'Numbers stored as text will not add up until converted.', gs: 'Same in Google Sheets.' },
+  REGEXEXTRACT: { what: 'Returns the part of text that matches a pattern.', syn: 'REGEXEXTRACT(text, pattern, [return_mode])', args: [['text', 'The text.'], ['pattern', 'A regular expression, e.g. "\\d+" for digits.'], ['return_mode', 'Optional. 0 first match, 1 all matches.']], ex: '=REGEXEXTRACT("Honda Accord 2019", "\\d{4}")  → 2019', watch: 'The result is text.', gs: 'Same in Google Sheets.' },
+  TRIM: { what: 'Removes extra spaces.', syn: 'TRIM(text)', args: [['text', 'The text.']], ex: '=TRIM("  Kochi ")  → Kochi', watch: 'Run it before splitting or matching messy text.', gs: 'Same in Google Sheets.' },
+  LAMBDA: { what: 'Defines your own reusable function. Save it in the name manager to call it by name.', syn: 'LAMBDA(parameter1, [parameter2], ..., calculation)', args: [['parameter', 'Names for the inputs.'], ['calculation', 'The formula using those names; always last.']], ex: '=LAMBDA(revenue, rate, revenue*(1-rate))', watch: 'Parameter names must not look like cell addresses (x1, ab12).', gs: 'Google Sheets: Data, then Named functions.' },
+  LET: { what: 'Names intermediate results inside one formula.', syn: 'LET(name1, value1, [name2, value2], ..., calculation)', args: [['name1', 'A name.'], ['value1', 'What it stands for.'], ['calculation', 'The final formula; always last.']], ex: '=LET(rate, D2/C2, IF(rate>=1, "Met", "Missed"))', watch: 'Makes long formulas readable and avoids repeating the same calculation.', gs: 'Same in Google Sheets.' },
+};
+
+{
+const { WS: SHEETS, pdesc } = WS;
+const LOCKS_ON = true; // each worksheet, and its walkthrough, needs the instructor's code
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const STORE = 'gaa-s2-genai-excel-v4';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {} } catch (e) { return {} } })();
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ cur: S.cur, unlocked: [...S.unlocked], name: S.name, seen: [...S.seen], walkOpen: [...S.walkOpen], w: S.w.map(x => ({ ai: x.ai, xl: x.xl, psel: x.psel, aiSel: x.aiSel, dec: x.dec, step: x.step, tries: x.tries, first: x.first, decTries: x.decTries, demo: x.demo })) })) } catch (e) { } };
+const NOFN = 'No function';
+const firstFn = f => (/^=\s*([A-Z][A-Z0-9.]*)\(/i.exec(f) || [])[1]?.toUpperCase() || NOFN;
+const pivEq = (a, b) => a && b && a.rows === b.rows && (a.cols || '') === (b.cols || '') && a.agg === b.agg && (a.agg === 'Count' || a.val === b.val) && (a.ff || '') === (b.ff || '') && (a.ff ? String(a.fv) === String(b.fv) : true);
+
+// ---------- workbook ----------
+function newWb(w) { const wb = { sheets: {}, names: {} }; for (const [n, t] of Object.entries(w.tabs)) wb.sheets[n] = { data: t.data.map(r => r.slice()), f: {} }; return wb }
+function place(wb, s, side, f) { const { r, c } = Eng.parseAddr(s[side]); const end = s.fill || r; for (let rr = r; rr <= end; rr++) wb.sheets[s.tab].f[Eng.addr(rr, c)] = Eng.shiftFormula(f, rr - r, 0) }
+function build(i) { const w = SHEETS[i], x = S.w[i]; const wb = newWb(w); for (const s of w.steps) { if (s.kind) continue; if (x.ai[s.id]) place(wb, s, 'ai', x.ai[s.id]); if (x.xl[s.id]) place(wb, s, 'xl', x.xl[s.id]) } Eng.recalc(wb); x.wb = wb }
+function keyBuild(w) { const wb = newWb(w); for (const s of w.steps) if (!s.kind) { place(wb, s, 'ai', s.key); place(wb, s, 'xl', s.key) } Eng.recalc(wb); return wb }
+function box(wb, s, side) { const sh = Eng.sheetOf(wb, s.tab), { r, c } = Eng.parseAddr(s[side]); const end = s.fill || r; let R2 = end, C2 = c; for (const [k, o] of sh.spillFrom || []) { const [ar, ac] = o; if (ac === c && ar >= r && ar <= end) { const [kr, kc] = k.split(',').map(Number); R2 = Math.max(R2, kr); C2 = Math.max(C2, kc) } } return { r1: r, c1: c, r2: R2, c2: C2 } }
+
+const S = { name: saved.name || '', seen: new Set(saved.seen || []), walkOpen: new Set(saved.walkOpen || []), cur: saved.cur || 0, unlocked: new Set(LOCKS_ON ? (saved.unlocked || []) : SHEETS.map((_, i) => i)), w: [] };
+SHEETS.forEach((w, i) => {
+  const sv = (saved.w || [])[i] || {};
+  const kw = keyBuild(w), exp = {};
+  for (const s of w.steps) if (!s.kind) { const b = box(kw, s, 'xl'); const v = []; for (let r = b.r1; r <= b.r2; r++) for (let c = b.c1; c <= b.c2; c++) v.push(Eng.cellValue(kw, s.tab, r, c)); exp[s.id] = { h: b.r2 - b.r1 + 1, w: b.c2 - b.c1 + 1, v } }
+  S.w.push({ ai: sv.ai || {}, xl: sv.xl || {}, psel: sv.psel || {}, aiSel: sv.aiSel || {}, tries: sv.tries || {}, first: sv.first || {}, decTries: sv.decTries || 0, demo: !!sv.demo, dec: sv.dec ?? null, step: sv.step || 0, fn: {}, msg: {}, kw, exp, tab: null, sel: null });
+  build(i);
+});
+if (!S.unlocked.has(S.cur) && S.unlocked.size) S.cur = Math.min(...S.unlocked);
+const W = () => SHEETS[S.cur], X = () => S.w[S.cur];
+const kfn = i => (tab, a) => { const p = Eng.parseAddr(a); return Eng.cellValue(S.w[i].kw, tab, p.r, p.c) };
+const isDecide = () => X().step >= W().steps.length;
+
+// ---------- checking ----------
+function same(a, b) {
+  const bl = v => v == null || v === ''; if (bl(a) && bl(b)) return true; if (bl(a) || bl(b)) return false;
+  if (a instanceof Eng.Err || b instanceof Eng.Err) return a instanceof Eng.Err && b instanceof Eng.Err && a.e === b.e;
+  if (typeof a !== typeof b) return false;
+  if (typeof a === 'number') return Math.abs(a - b) < 0.005 || Math.abs(a - b) <= 1e-9 * Math.abs(b);
+  return a === b;
+}
+function cells(i, s, side) { const x = S.w[i], e = x.exp[s.id], { r, c } = Eng.parseAddr(s[side]); const out = []; for (let a = 0; a < e.h; a++) { const row = []; for (let b = 0; b < e.w; b++) row.push(Eng.cellValue(x.wb, s.tab, r + a, c + b)); out.push(row) } return out }
+function grade(i, s, side) {
+  const x = S.w[i];
+  if (s.kind === 'pivot') { const p = x[side][s.id]; return { set: !!p, ok: !!p && pivEq(p, s.key) } }
+  if (!x[side][s.id]) return { set: false, ok: false };
+  const e = x.exp[s.id], g = cells(i, s, side).flat(); let match = 0, err = null;
+  const sb = box(x.wb, s, side), extentOk = (sb.r2 - sb.r1 + 1) === e.h && (sb.c2 - sb.c1 + 1) === e.w;
+  g.forEach((v, k) => { if (v instanceof Eng.Err && !err) err = v; if (same(v, e.v[k])) match++ });
+  return { set: true, ok: match === e.v.length && extentOk, match, total: e.v.length, err, extentOk };
+}
+const stepDone = (i, s) => grade(i, s, 'ai').ok && grade(i, s, 'xl').ok;
+const wsDone = i => SHEETS[i].steps.every(s => stepDone(i, s));
+const errHelp = e => ({ '#NAME?': 'Something in it is not a known function or name.', '#SPILL!': 'The result needs empty cells below or to the right.', '#DIV/0!': 'Something is divided by zero.', '#VALUE!': 'An argument is the wrong type, or the ranges are different sizes.', '#N/A': 'A lookup or split found no match.', '#CALC!': 'FILTER found no matching rows.', '#REF!': 'It points to a range that does not exist.', '#ERROR!': 'The formula could not be read.' }[e] || '');
+function verdict(s) {
+  const a = grade(S.cur, s, 'ai'), x = grade(S.cur, s, 'xl');
+  if (!a.set && !x.set) return { t: 'Start with step 1: complete the prompt and run it.', c: 'info' };
+  if (!x.set) return { t: 'The AI has answered. Now do step 2: work out the same thing with Excel, so you can see whether the AI got it right. Its answer goes in the blue column next to the AI\u2019s.', c: 'info' };
+  if (!x.ok) { const why = s.kind ? '' : x.err ? ` It returns ${x.err.e}. ${errHelp(x.err.e)}` : x.total > 1 ? ` ${x.match} of ${x.total} values are right.` : ''; return { t: `Your Excel answer is not right yet.${why} Pick a different ${s.kind ? 'set of pivot settings' : 'formula'} in step 2.`, c: 'bad' } }
+  if (!a.set) return { t: 'Your Excel answer is right. Now run the AI prompt in step 1 and see whether it agrees.', c: 'info' };
+  if (!a.ok) return { t: 'Your Excel answer is right, so the AI answer is wrong. Look at the prompt in step 1, change your choices and run it again. Compare the orange and blue columns in the spreadsheet below.', c: 'bad' };
+  return { t: s.kind ? 'Verified: the AI and Excel agree, and both are right.' : 'Verified: the orange (AI) and blue (Excel) columns below match, and both are right.', c: 'ok' };
+}
+
+// ---------- formatting ----------
+const inr = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+function fmt(v, tab, c) {
+  if (v == null) return ''; if (v instanceof Eng.Err) return v.e; if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  if (typeof v === 'number') { const f = (W().tabs[tab]?.fmt || {})[Eng.colStr(c)]; if (f === 'pct') return (v * 100).toFixed(1) + '%'; if (f === 'inr') return inr(Math.round(v * 100) / 100); return Number.isInteger(v) ? String(v) : v.toLocaleString('en-IN', { maximumFractionDigits: 3 }) }
+  return String(v);
+}
+function shuffle(a, key) { let h = 7; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) % 2147483647; const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { h = h * 16807 % 2147483647; const j = h % (i + 1);[o[i], o[j]] = [o[j], o[i]] } return o }
+
+// ---------- page ----------
+function renderNav() { $('#wsnav').innerHTML = SHEETS.map((w, i) => `<button data-ws="${i}" aria-current="${i === S.cur}"><span class="n">${i + 1}</span>${esc(w.title)}${S.unlocked.has(i) ? (wsDone(i) && S.w[i].dec === w.decision.correct(kfn(i)) ? TICK : '') : LOCK}</button>`).join('') }
+$('#wsnav').addEventListener('click', e => { const b = e.target.closest('[data-ws]'); if (!b) return; endWalk(); S.cur = +b.dataset.ws; persist(); renderAll(); if (S.unlocked.has(S.cur)) showInstructions() });
+
+function renderAll() {
+  renderNav(); const app = $('#app');
+  if (!S.unlocked.has(S.cur)) {
+    app.innerHTML = `<div class="lock"><h2>Worksheet ${S.cur + 1} is locked</h2><p style="margin:0">Enter the code your instructor gives you when the class is ready for <b>${esc(W().title)}</b>.</p><form id="unl"><input id="code" autocomplete="off" aria-label="Unlock code" placeholder="Code"><button class="btn pri" type="submit">Unlock</button></form><div id="unlmsg" class="hint" role="status"></div><p class="lockcontact">If you are interested in using this in your class, reach out to me at <a href="mailto:drpnvasist@gmail.com?subject=Messy%20Data%20Challenge">drpnvasist@gmail.com</a>.</p></div>`;
+    $('#unl').addEventListener('submit', e => { e.preventDefault(); if (WS.hash($('#code').value) === W().codeHash) { S.unlocked.add(S.cur); persist(); renderAll(); showInstructions() } else $('#unlmsg').textContent = 'That code does not open this worksheet.' });
+    return;
+  }
+  app.innerHTML = `<section class="intro" id="intro"></section><section class="work" id="work" aria-live="polite"></section><section class="sheetbox" id="sheetbox"><div class="sbhead"><h2>The spreadsheet</h2><p>The AI's answers land in the <span class="key a">orange</span> columns and your Excel answers in the <span class="key x">blue</span> columns. Click a coloured cell to jump to its task.</p></div><div class="bar" style="grid-template-columns:70px auto minmax(0,1fr)"><div class="addr" id="addr"></div><div class="fx">fx</div><input id="fxin" readonly aria-label="Formula in the selected cell"></div><div class="tabs" id="tabs" role="tablist"></div><div class="gwrap" id="gwrap"></div></section>`;
+  renderIntro(); renderWork(); syncSheetTab(); renderTabs(); renderGrid(); renderBar();
+}
+const refresh = () => { renderIntro(); renderWork(); renderGrid(); renderBar(); renderNav() };
+
+function renderIntro() {
+  const w = W(), x = X(), n = w.steps.length, all = wsDone(S.cur);
+  const pills = w.steps.map((s, i) => `<button class="pill${i === x.step ? ' on' : ''}${stepDone(S.cur, s) ? ' done' : ''}" data-step="${i}"><span class="pn">${stepDone(S.cur, s) ? '✓' : i + 1}</span>${esc(s.title)}</button>`).join('') + `<button class="pill dpill${isDecide() ? ' on' : ''}${x.dec != null && x.dec === w.decision.correct(kfn(S.cur)) ? ' done' : ''}" data-step="${n}"><span class="pn">${all ? '★' : LOCK}</span>Decide</button>`;
+  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div></aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
+}
+
+function renderWork() {
+  const w = W(), x = X();
+  if (isDecide()) { renderDecide(); return }
+  const s = w.steps[x.step], n = w.steps.length;
+  const a = grade(S.cur, s, 'ai'), g = grade(S.cur, s, 'xl'), v = verdict(s), m = x.msg[s.id];
+  // box 1
+  const sel = x.psel[s.id] || (x.psel[s.id] = {}); let txt = esc(s.prompt.text);
+  for (const [k, opts] of Object.entries(s.prompt.blanks)) txt = txt.replace(`{${k}}`, `<select data-blank="${k}" aria-label="Fill in the blank"><option value="">choose…</option>${shuffle(opts, s.id + k).map(o => `<option ${sel[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`);
+  const got = x.ai[s.id];
+  const box1 = `<article class="box b1"><h3>Step 1: Ask the AI</h3><p class="sub">Complete the prompt by choosing an option in each blank, then run it.</p><p class="prompt">${txt}</p><div class="btns"><button class="btn pri" data-act="run" ${runOff(s) ? 'disabled' : ''}>Run the prompt</button></div>${got ? `<p class="aiwrote">The AI ${s.kind ? 'built this pivot: ' + esc(pdesc(got)) : `wrote this formula: <code>${esc(got)}</code>`}</p>` : ''}</article>`;
+  // box 2
+  let inner;
+  if (s.kind === 'pivot') {
+    const cur = x.xl[s.id];
+    inner = `<p class="sub">Which pivot settings answer the task? Pick one.</p><div class="cands">${shuffle(s.pcands.map((_, i) => i), s.id).map(i => `<label><input type="radio" name="pc" value="${i}" ${cur && JSON.stringify(cur) === JSON.stringify(s.pcands[i]) ? 'checked' : ''}><span style="font-family:Inter">${esc(pdesc(s.pcands[i]))}</span></label>`).join('')}</div><div class="btns"><button class="btn pri" data-act="applyp" disabled>Use these settings</button></div>`;
+  } else {
+    const groups = {}; s.cands.forEach(f => (groups[firstFn(f)] ||= []).push(f));
+    const chips = [...new Set([...w.fns, ...Object.keys(groups)])].sort((p, q) => p === NOFN ? 1 : q === NOFN ? -1 : 0);
+    const fn = x.fn[s.id];
+    inner = `<p class="sub"><b>a.</b> Which function does this need?</p><div class="fchips">${chips.map(c => `<button data-fn="${esc(c)}" aria-pressed="${c === fn}">${esc(c)}</button>`).join('')}</div>`;
+    if (fn) {
+      const f = FN[fn], list = groups[fn] || [];
+      if (f) inner += `<details class="fhelp"><summary><b class="mono">${fn}</b>: ${esc(f.what)}</summary><div class="syn mono">${esc(f.syn)}</div><dl>${f.args.map(([p, q]) => `<dt class="mono">${esc(p)}</dt><dd>${esc(q)}</dd>`).join('')}</dl><p><b>Example</b> <code>${esc(f.ex)}</code></p><p><b>Watch out</b> ${esc(f.watch)}</p><p><b>Google Sheets</b> ${esc(f.gs)}</p></details>`;
+      inner += list.length ? `<p class="sub"><b>b.</b> Which of these formulas gives the right answer? Pick one.</p><div class="cands">${shuffle(list, s.id + fn).map(fo => `<label><input type="radio" name="fc" value="${esc(fo)}" ${x.xl[s.id] === fo ? 'checked' : ''}><span>${esc(fo)}</span></label>`).join('')}</div><div class="btns"><button class="btn pri" data-act="apply" disabled>Use this formula</button></div>` : `<p class="msg info">No formula for this step starts with ${esc(fn)}. Read the task again: is it adding, counting, looking up, filtering or splitting text?</p>`;
+    }
+  }
+  const box2 = `<article class="box b2"><h3>Step 2: Check with Excel</h3>${inner}</article>`;
+  const next = stepDone(S.cur, s) ? `<button class="btn pri" data-step="${x.step + 1}">${x.step + 1 < n ? 'Next task' : 'Next: make the decision'}</button>` : '';
+  const status = `<div class="status msg ${m ? m.c : v.c}" role="status"><span>${esc(m ? m.t : v.t)}</span>${next}</div>`;
+  const piv = s.kind === 'pivot' ? `<article class="box b3"><h3>The two pivots</h3>${compareView(s)}</article>` : '';
+  $('#work').innerHTML = `<div class="stephead"><div class="lbl2">Task ${x.step + 1} of ${n}</div><h2>${esc(s.task)}</h2></div><div class="pair">${box1}${box2}</div>${status}${piv}`;
+  syncApply();
+}
+function compareView(s) {
+  const x = X();
+  if (s.kind === 'pivot') {
+    const a = x.ai[s.id], b = x.xl[s.id];
+    return `<div class="pv2"><div><h4><span class="sw a"></span>The AI's pivot (step 1)</h4>${a ? pivotTable(a) : '<p class="hint">Run the prompt in step 1.</p>'}</div><div><h4><span class="sw x"></span>Your Excel pivot (step 2)</h4>${b ? pivotTable(b) : '<p class="hint">Choose settings in step 2.</p>'}</div></div>`;
+  }
+  const A = x.ai[s.id] ? cells(S.cur, s, 'ai') : null, B = x.xl[s.id] ? cells(S.cur, s, 'xl') : null, e = x.exp[s.id];
+  const { r, c } = Eng.parseAddr(s.ai);
+  const label = i => { if (e.h === 1) return ''; const lab = s.fill && c > 1 ? Eng.cellValue(x.wb, s.tab, r + i, 1) : null; return lab != null && lab !== '' ? String(lab) : `Row ${i + 1}` };
+  const show = (row, cc) => row ? row.map((v, j) => fmt(v, s.tab, cc + j)).filter(t => t !== '').join(', ') : '';
+  const rows = Array.from({ length: e.h }, (_, i) => i).slice(0, 12);
+  const xc = Eng.parseAddr(s.xl).c;
+  const body = rows.map(i => { const av = A && A[i], bv = B && B[i]; const both = av && bv; const agree = both && av.every((v, j) => same(v, bv[j])); return `<tr>${label(i) ? `<td class="lab">${esc(label(i))}</td>` : ''}<td>${esc(show(av, c)) || '<span class="hint">–</span>'}</td><td>${esc(show(bv, xc)) || '<span class="hint">–</span>'}</td><td class="m">${both ? (agree ? '<span class="y">same</span>' : '<span class="n">different</span>') : ''}</td></tr>` }).join('');
+  const more = e.h > 12 ? `<p class="hint">Showing 12 of ${e.h} rows. The spreadsheet below has them all.</p>` : '';
+  return `<div class="scroll"><table class="cmp"><thead><tr>${label(0) ? '<th></th>' : ''}<th><span class="sw a"></span> AI answer</th><th><span class="sw x"></span> Excel answer</th><th></th></tr></thead><tbody>${body}</tbody></table></div>${more}`;
+}
+function renderDecide() {
+  const w = W(), x = X(), dec = w.decision, all = wsDone(S.cur), ci = dec.correct(kfn(S.cur));
+  const left = w.steps.filter(s => !stepDone(S.cur, s)).map(s => s.title);
+  $('#work').innerHTML = `<div class="stephead"><div class="lbl2">Last step</div><h2>Make the decision</h2></div><article class="box b3 decide"><p class="sub">You have checked every number. Now use them to answer the business question, as you would in a note to the manager.</p><h3 class="dq">${esc(dec.q)}</h3>${all ? `<form id="decf">${dec.options().map((o, i) => `<label><input type="radio" name="dec" value="${i}" ${x.dec === i ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}<div class="btns"><button class="btn pri" type="submit">Submit my decision</button></div></form>${x.dec != null ? (x.dec === ci ? `<div class="msg ok">Right call. ${esc(dec.why)}</div>` : '<div class="msg bad">Not quite. Look at the numbers you verified in the tasks and try again.</div>') + '<div class="btns"><button class="btn" id="showres">See my result card</button></div>' : ''}` : `<p class="msg info">This opens once every task is verified. Still to do: ${esc(left.join(', '))}.</p>`}</article>`;
+}
+
+// ---------- events ----------
+const runOff = s => { const sel = X().psel[s.id] || {}; return Object.keys(s.prompt.blanks).some(k => !sel[k]) || (X().aiSel[s.id] === JSON.stringify(sel) && !!X().ai[s.id]) };
+function syncApply() {
+  const x = X(), s = W().steps[x.step]; if (!s) return;
+  const r = document.querySelector('#work input[name=fc]:checked'), b = document.querySelector('#work [data-act=apply]'); if (b) b.disabled = !r || r.value === x.xl[s.id];
+  const p = document.querySelector('#work input[name=pc]:checked'), bp = document.querySelector('#work [data-act=applyp]'); if (bp) bp.disabled = !p || JSON.stringify(s.pcands[+p.value]) === JSON.stringify(x.xl[s.id]);
+  const br = document.querySelector('#work [data-act=run]'); if (br) br.disabled = runOff(s);
+}
+function syncSheetTab() { const x = X(), s = W().steps[x.step]; x.tab = s && !s.kind ? s.tab : (x.tab && W().tabs[x.tab] ? x.tab : Object.keys(W().tabs).slice(-1)[0]) }
+function goStep(i) { const x = X(); x.step = Math.max(0, Math.min(i, W().steps.length)); syncSheetTab(); persist(); renderIntro(); renderWork(); renderTabs(); renderGrid(); renderBar(); $('#intro').scrollIntoView({ block: 'nearest' }) }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#intro,#work')) return;
+  const x = X(), s = W().steps[x.step];
+  const st = e.target.closest('[data-step]'); if (st) { goStep(+st.dataset.step); return }
+  if (e.target.id === 'reset') { if (!x.confirmReset) { x.confirmReset = true; renderIntro(); return } Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, demo: false, dec: null, step: 0, fn: {}, msg: {}, confirmReset: false }); build(S.cur); persist(); renderAll(); return }
+  const fb = e.target.closest('[data-fn]'); if (fb && s) { x.fn[s.id] = fb.dataset.fn; renderWork(); return }
+  const act = e.target.closest('[data-act]')?.dataset.act; if (!act || !s) return;
+  if (act === 'run') { const sel = x.psel[s.id] || {}; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel); delete x.msg[s.id]; build(S.cur); track(s, 'ai'); persist(); refresh(); return }
+  if (act === 'apply') { const r = document.querySelector('#work input[name=fc]:checked'); if (!r) return; x.xl[s.id] = r.value; build(S.cur); track(s, 'xl'); persist(); refresh(); return }
+  if (act === 'applyp') { const r = document.querySelector('#work input[name=pc]:checked'); if (!r) return; x.xl[s.id] = s.pcands[+r.value]; track(s, 'xl'); persist(); refresh(); return }
+});
+document.addEventListener('change', e => {
+  if (e.target.closest('#work input[type=radio]')) { syncApply(); return }
+  const sel = e.target.closest('#work select[data-blank]'); if (!sel) return; const s = W().steps[X().step]; (X().psel[s.id] ||= {})[sel.dataset.blank] = sel.value; persist(); syncApply();
+});
+document.addEventListener('submit', e => { if (e.target.id !== 'decf') return; e.preventDefault(); const v = new FormData(e.target).get('dec'); if (v == null) return; X().dec = +v; X().decTries = (X().decTries || 0) + 1; persist(); renderWork(); renderIntro(); renderNav(); showResult() });
+
+// ---------- spreadsheet ----------
+function renderTabs() { $('#tabs').innerHTML = Object.keys(W().tabs).map(n => `<button role="tab" data-tab="${n}" aria-selected="${n === X().tab}">${n}</button>`).join('') }
+document.addEventListener('click', e => { const b = e.target.closest('#tabs [data-tab]'); if (!b) return; X().tab = b.dataset.tab; renderTabs(); renderGrid(); renderBar() });
+function regions(tab) { const out = []; W().steps.forEach((s, i) => { if (s.kind || s.tab !== tab) return; const e = X().exp[s.id]; for (const side of ['ai', 'xl']) { const { r, c } = Eng.parseAddr(s[side]); out.push({ i, side, r1: r, c1: c, r2: r + e.h - 1, c2: c + e.w - 1 }) } }); return out }
+function renderGrid() {
+  const x = X(), tab = x.tab, gw = $('#gwrap'); const sh = x.wb.sheets[tab], d = sh.data, regs = regions(tab);
+  let R = Math.max(d.length, 10), C = Math.max(...d.map(r => r.length), 6);
+  for (const g of regs) { R = Math.max(R, g.r2); C = Math.max(C, g.c2) }
+  for (const k of (sh.spillFrom || new Map()).keys()) { const [r, c] = k.split(',').map(Number); R = Math.max(R, r); C = Math.max(C, c) }
+  R += 1; C = Math.min(C, 30);
+  const wt = []; for (let c = 1; c <= C; c++) { let m = 4; for (let r = 1; r <= R; r++) { const t = fmt(Eng.cellValue(x.wb, tab, r, c), tab, c), k = fmt(Eng.cellValue(x.kw, tab, r, c), tab, c), L = Math.max(t.length, k.length); const num = typeof Eng.cellValue(x.kw, tab, r, c) === 'number' || typeof Eng.cellValue(x.wb, tab, r, c) === 'number'; m = Math.max(m, r === 1 ? Math.min(L, 7) : num ? L + 1 : Math.min(L, 14)) } wt.push(m) }
+  const tot = wt.reduce((p, q) => p + q, 0);
+  let h = '<table class="g fit"><colgroup><col style="width:34px">' + wt.map(v => `<col style="width:${(v / tot * 100).toFixed(2)}%">`).join('') + '</colgroup><thead><tr><th></th>' + Array.from({ length: C }, (_, i) => `<th>${Eng.colStr(i + 1)}</th>`).join('') + '</tr></thead><tbody>';
+  for (let r = 1; r <= R; r++) {
+    h += `<tr${r === 1 ? ' class="h"' : ''}><th>${r}</th>`;
+    for (let c = 1; c <= C; c++) {
+      const v = Eng.cellValue(x.wb, tab, r, c), g = d[r - 1]?.[c - 1], hasG = g !== undefined && g !== null && g !== '';
+      const rg = regs.find(q => r >= q.r1 && r <= q.r2 && c >= q.c1 && c <= q.c2), act = rg && rg.i === x.step;
+      const cls = [hasG ? 'gv' : '', rg ? (rg.side === 'ai' ? 'ca' : 'cx') : '', act ? 'act' : '', typeof v === 'number' ? 'n' : '', v instanceof Eng.Err ? 'e' : '', x.sel && x.sel.r === r && x.sel.c === c ? 's' : ''].filter(Boolean).join(' ');
+      const tx = fmt(v, tab, c); h += `<td data-r="${r}" data-c="${c}" class="${cls}"${tx.length > 8 ? ` title="${esc(tx)}"` : ''}>${esc(tx)}</td>`;
+    }
+    h += '</tr>';
+  }
+  gw.innerHTML = h + '</tbody></table>';
+  const a = gw.querySelector('td.act'); if (a) { const top = a.offsetTop - 40; if (top > gw.clientHeight - 60 || top < gw.scrollTop) gw.scrollTop = Math.max(0, top) }
+}
+document.addEventListener('click', e => {
+  const td = e.target.closest('#gwrap td[data-r]'); if (!td) return; const x = X(), r = +td.dataset.r, c = +td.dataset.c; x.sel = { r, c };
+  const rg = regions(x.tab).find(q => r >= q.r1 && r <= q.r2 && c >= q.c1 && c <= q.c2);
+  if (rg && rg.i !== x.step) { x.step = rg.i; persist(); renderIntro(); renderWork() }
+  renderGrid(); renderBar();
+});
+function renderBar() {
+  const x = X(); if (!x.sel) { $('#addr').textContent = ''; $('#fxin').value = 'Click a cell to see its formula'; return }
+  const a = Eng.addr(x.sel.r, x.sel.c), sh = x.wb.sheets[x.tab]; $('#addr').textContent = a;
+  const f = sh.f[a], v = Eng.cellValue(x.wb, x.tab, x.sel.r, x.sel.c), own = (sh.spillFrom || new Map()).get(x.sel.r + ',' + x.sel.c);
+  $('#fxin').value = f != null ? f : own ? `(spilled from ${Eng.addr(own[0], own[1])})` : v == null ? '' : String(v instanceof Eng.Err ? v.e : v);
+}
+
+// ---------- pivots ----------
+function pivotTable(p) {
+  const d = W().tabs.Orders.data, hd = d[0], ix = h => hd.indexOf(h); let rows = d.slice(1);
+  if (p.ff && p.fv) rows = rows.filter(r => String(r[ix(p.ff)]) === p.fv);
+  const rk = [...new Set(rows.map(r => r[ix(p.rows)]))].sort(), ck = p.cols ? [...new Set(rows.map(r => r[ix(p.cols)]))].sort() : [];
+  const agg = list => { if (p.agg === 'Count') return list.length || ''; const n = list.map(r => r[ix(p.val)]).filter(v => typeof v === 'number'); if (!n.length) return ''; const s = n.reduce((a, b) => a + b, 0); return p.agg === 'Sum' ? s : s / n.length };
+  const f = v => v === '' ? '' : p.agg === 'Average' ? v.toFixed(2) : p.agg === 'Count' ? v : p.val === 'Revenue' ? inr(v) : v.toLocaleString('en-IN');
+  const cell = (rv, cv) => f(agg(rows.filter(r => (rv == null || r[ix(p.rows)] === rv) && (cv == null || r[ix(p.cols)] === cv))));
+  let h = `<div class="ptab"><table><thead><tr><th>${esc(p.agg)} of ${esc(p.val)}${p.ff ? ` (${esc(p.ff)} = ${esc(p.fv)})` : ''}</th>${ck.map(c => `<th>${esc(c)}</th>`).join('')}<th>${p.cols ? 'Total' : 'Value'}</th></tr></thead><tbody>`;
+  for (const rv of rk) h += `<tr><td>${esc(rv)}</td>${ck.map(cv => `<td>${cell(rv, cv)}</td>`).join('')}<td>${cell(rv, null)}</td></tr>`;
+  return h + `<tr class="tot"><td>Total</td>${ck.map(cv => `<td>${cell(null, cv)}</td>`).join('')}<td>${cell(null, null)}</td></tr></tbody></table></div>`;
+}
+
+function track(s, side) { const x = X(); const t = (x.tries[s.id] ||= { ai: 0, xl: 0 }); t[side]++; if (t[side] === 1) (x.first[s.id] ||= {})[side] = grade(S.cur, s, side).ok }
+
+// ---------- modals ----------
+function modal(html, cls = '') {
+  closeModal();
+  const back = document.createElement('div'); back.className = 'mback'; back.id = 'mback';
+  back.innerHTML = `<div class="mdl ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(back);
+  back.addEventListener('mousedown', e => { if (e.target === back) closeModal() });
+  back.querySelector('[data-close]')?.focus();
+}
+function closeModal() { document.getElementById('mback')?.remove() }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('mback')) closeModal() });
+document.addEventListener('click', e => { if (e.target.id === 'showres') showResult(); if (e.target.closest('[data-close]')) closeModal(); if (e.target.closest('[data-instr]') && S.unlocked.has(S.cur)) showInstructions() });
+
+function showInstructions() {
+  const w = W(); S.seen.add(w.id); persist();
+  const tasks = w.steps.map(s => `<li><b>${esc(s.title)}.</b> ${esc(s.task)}</li>`).join('');
+  modal(`<div class="mhead"><div class="lbl2">Worksheet ${S.cur + 1} instructions</div><h2>${esc(w.title)}</h2></div>
+  <section><h3>The situation</h3><p>${esc(w.problem)}</p><p><b>The question you will answer:</b> ${esc(w.decision.q)}</p></section>
+  <section><h3>What you need to do</h3><p>Work through these ${w.steps.length} tasks in order, using the task buttons near the top of the page:</p><ol class="ilist">${tasks}</ol></section>
+  <section><h3>How to do each task</h3><ol class="ilist"><li><b>Step 1: ask the AI.</b> Choose an option in each blank of the prompt and run it. The AI’s answer goes into the orange column of the spreadsheet${w.steps.some(s => s.kind === 'pivot') ? ' (for the pivot tasks, the two pivots appear side by side under the boxes instead)' : ''}.</li><li><b>Step 2: check it with Excel.</b> Pick the function the task needs, then pick the formula that gives the right answer. It goes into the blue column, next to the AI’s.</li><li><b>Read the status line.</b> It tells you whether your Excel answer is right and whether the AI got it right. If the AI is wrong, fix the prompt and run it again. The task gets a tick when both are right.</li></ol></section>
+  <section><h3>Finish</h3><p>When every task has a tick, open <b>Decide</b>, choose your answer to the business question and submit it. You will get a result card that you can copy as an image.</p></section>
+  <section><h3>Stuck?</h3><p>Press <b>Walk me through it</b>. It fills in the whole worksheet one click at a time and explains each move. It opens with a code from your instructor. Afterwards, clear it and try it yourself.</p></section>
+  <div class="btns mfoot"><span class="hint">Click outside this box to close it. The Instructions button at the top brings it back.</span><button class="btn pri" data-close>Start the worksheet</button></div>`, 'instr');
+}
+
+function evalData() {
+  const w = W(), x = X(), n = w.steps.length;
+  const ver = w.steps.filter(s => stepDone(S.cur, s)).length;
+  const aiF = w.steps.filter(s => x.first[s.id]?.ai).length, xlF = w.steps.filter(s => x.first[s.id]?.xl).length;
+  const ok = x.dec === w.decision.correct(kfn(S.cur));
+  const score = Math.round(((ok ? (x.decTries <= 1 ? 40 : 25) : 0) + 30 * ver / n + 15 * aiF / n + 15 * xlF / n));
+  if (x.demo) return { w, n, ver, aiF, xlF, ok, score: 0, band: 'Walkthrough', demo: true, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+  const band = score >= 85 ? 'Excellent' : score >= 65 ? 'Good' : score >= 45 ? 'Fair' : 'Keep practising';
+  return { w, n, ver, aiF, xlF, ok, score, band, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+}
+function showResult() {
+  const d = evalData();
+  modal(`<div class="mhead"><div class="lbl2">Worksheet ${S.cur + 1} result</div><h2>How you did</h2></div>
+  <label class="nm1">Your name for the card <input id="ename" value="${esc(S.name)}" placeholder="Type your name" autocomplete="name"></label>
+  <div class="ecard-wrap"><canvas id="ecv" width="1200" height="760" aria-label="Result card"></canvas></div>
+  <div class="btns mfoot"><span class="hint" id="cpmsg" role="status"></span><button class="btn" data-close>Close</button><button class="btn pri" id="cpimg">Copy as image</button></div>`, 'res');
+  drawCard(d);
+  document.getElementById('ename').addEventListener('input', e => { S.name = e.target.value.slice(0, 60); persist(); drawCard(evalData()) });
+  document.getElementById('cpimg').addEventListener('click', copyCard);
+}
+function drawCard(d) {
+  const cv = document.getElementById('ecv'); if (!cv) return; const g = cv.getContext('2d'), Wd = cv.width, H = cv.height;
+  const F = (s, wt = 500, fam = 'Inter, Arial, sans-serif') => `${wt} ${s}px ${fam}`;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, Wd, H);
+  g.fillStyle = '#4fb3e8'; g.fillRect(0, 0, Wd, 150);
+  g.fillStyle = '#0b2236'; g.font = F(26, 600); g.fillText('Excel for decisions', 56, 58);
+  g.font = F(44, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(`Worksheet ${S.cur + 1}: ${d.w.title}`, 56, 116);
+  g.fillStyle = '#10223a'; g.font = F(30, 600); g.fillText(S.name.trim() || 'Name not given', 56, 212);
+  g.fillStyle = '#4b5d73'; g.font = F(22, 400); g.fillText(d.when, 56, 248);
+  // score circle
+  const cx = Wd - 170, cy = 250, rr = 92; g.lineWidth = 18; g.strokeStyle = '#e3edf5'; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = d.score >= 65 ? '#12805c' : d.score >= 45 ? '#ff7a1a' : '#b42318'; g.beginPath(); g.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.score / 100); g.stroke();
+  g.fillStyle = '#10223a'; g.textAlign = 'center'; g.font = F(56, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(d.demo ? '\u2013' : String(d.score), cx, cy + 14); g.font = F(20, 500); g.fillStyle = '#4b5d73'; g.fillText(d.demo ? 'not scored' : 'out of 100', cx, cy + 44); g.fillStyle = '#10223a'; g.font = F(26, 600); g.fillText(d.band, cx, cy + rr + 50); g.textAlign = 'left';
+  const rows = [
+    ...(d.demo ? [['How it was done', 'Guided walkthrough', true]] : []),
+    ['Business decision', d.ok ? (d.tries <= 1 ? 'Right, first time' : `Right, after ${d.tries} tries`) : 'Not right yet', d.ok],
+    ['Tasks verified', `${d.ver} of ${d.n}`, d.ver === d.n],
+    ['AI prompts right first time', `${d.aiF} of ${d.n}`, d.aiF === d.n],
+    ['Excel answers right first time', `${d.xlF} of ${d.n}`, d.xlF === d.n],
+  ];
+  if (d.demo) rows.length = 3;
+  let y = 330; rows.forEach(([k, v, good]) => { g.fillStyle = '#f2f7fb'; g.fillRect(56, y, 760, 74); g.fillStyle = good ? '#12805c' : '#ff7a1a'; g.fillRect(56, y, 8, 74); g.fillStyle = '#4b5d73'; g.font = F(22, 500); g.fillText(k, 84, y + 46); g.fillStyle = '#10223a'; g.font = F(26, 700); g.textAlign = 'right'; g.fillText(v, 796, y + 47); g.textAlign = 'left'; y += 88 });
+  g.fillStyle = '#4b5d73'; g.font = F(19, 400); g.fillText('GenAI-Augmented Analytics. Sample data; AI answers simulated on the page.', 56, H - 34);
+}
+async function copyCard() {
+  const cv = document.getElementById('ecv'), msg = document.getElementById('cpmsg');
+  try {
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    msg.textContent = 'Copied. Paste it where your instructor asked.';
+  } catch (err) {
+    const img = new Image(); img.src = cv.toDataURL('image/png'); img.alt = 'Result card'; img.className = 'ecard-img';
+    cv.replaceWith(img); msg.textContent = 'Your browser blocked automatic copying. Right-click the card and choose Copy image.';
+  }
+}
+
+// ---------- walkthrough ----------
+let WK = null;
+function walkPlan() {
+  const w = W(), q = [];
+  w.steps.forEach((s, i) => { q.push({ t: 'ai', s, i }); q.push({ t: 'xl', s, i }); q.push({ t: 'ok', s, i }) });
+  q.push({ t: 'dec' }); return q;
+}
+function startWalk(force) {
+  const x = X();
+  if (!force && (Object.keys(x.ai).length || Object.keys(x.xl).length || x.dec != null) && !x.demo) {
+    modal(`<div class="mhead"><h2>Walk through this worksheet?</h2></div><p style="margin:0">The walkthrough fills in every answer, one click at a time, and explains each move. It replaces the work you have already done on this worksheet, and its result card is not scored.</p><div class="btns mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="walkgo">Start the walkthrough</button></div>`);
+    return;
+  }
+  closeModal(); tour(-1);
+  Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: true }); build(S.cur); persist();
+  WK = { ws: S.cur, q: walkPlan(), i: -1 }; goStep(0); renderNav(); walkCard('Here is how this worksheet is done. Each click on Next does one move and explains it. You can stop at any time.', null);
+}
+function walkNext() {
+  if (!WK || WK.ws !== S.cur) { endWalk(); return }
+  WK.i++; const a = WK.q[WK.i], x = X(), w = W(); if (!a) { endWalk(); return }
+  const n = WK.q.length;
+  if (a.t === 'ai') {
+    const s = a.s; if (x.step !== a.i) goStep(a.i);
+    const sel = Object.fromEntries(Object.entries(s.prompt.blanks).map(([k, v]) => [k, v[0]]));
+    x.psel[s.id] = sel; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel); build(S.cur); persist(); refresh();
+    walkCard(`<b>Task ${a.i + 1}, step 1: ask the AI.</b> The blanks are filled with <b>${Object.values(sel).map(esc).join('</b>, <b>')}</b> and the prompt is run. ${s.kind ? 'The AI builds its pivot.' : 'The AI’s answer appears in the orange column of the spreadsheet.'}`, '#work .b1');
+  } else if (a.t === 'xl') {
+    const s = a.s;
+    if (s.kind === 'pivot') { x.xl[s.id] = s.pcands[0]; persist(); refresh(); walkCard(`<b>Task ${a.i + 1}, step 2: check with Excel.</b> The right pivot settings are: ${esc(pdesc(s.pcands[0]))}`, '#work .b2') }
+    else { const f = s.cands[0], fn = firstFn(f); x.fn[s.id] = fn; x.xl[s.id] = f; build(S.cur); persist(); refresh(); const card = FN[fn]; walkCard(`<b>Task ${a.i + 1}, step 2: check with Excel.</b> This needs <b class="mono">${esc(fn === NOFN ? 'plain arithmetic' : fn)}</b>${card ? `, which ${esc(card.what.charAt(0).toLowerCase() + card.what.slice(1))}` : '.'} The right formula is <code>${esc(f)}</code>. It fills the blue column.`, '#work .b2') }
+  } else if (a.t === 'ok') {
+    walkCard(`<b>Task ${a.i + 1} verified.</b> The AI’s answer and the Excel answer match, and both are right, so the task gets a tick. ${a.i + 1 < w.steps.length ? 'Next comes task ' + (a.i + 2) + '.' : 'All tasks are done, so the decision opens.'}`, s => document.querySelector('#work .status'));
+  } else if (a.t === 'dec') {
+    goStep(w.steps.length); const ci = w.decision.correct(kfn(S.cur)); x.dec = ci; x.decTries = 1; persist(); renderWork(); renderIntro(); renderNav();
+    walkCard(`<b>The decision.</b> The verified numbers point to: <b>${esc(w.decision.options()[ci])}</b>. ${esc(w.decision.why)}`, '#work .decide', true);
+  }
+}
+function walkCard(html, target, last) {
+  document.getElementById('wkcard')?.remove();
+  const c = document.createElement('div'); c.id = 'wkcard'; c.className = 'wkcard'; c.setAttribute('role', 'status');
+  const n = WK.q.length, i = Math.max(0, WK.i + 1);
+  c.innerHTML = `<div class="wkhead"><span class="lbl2">Walkthrough ${i} of ${n}</span><div class="wkbar"><span style="width:${(i / n * 100).toFixed(1)}%"></span></div></div><p>${html}</p><div class="btns"><button class="btn" data-wk="exit">${last ? 'Close' : 'Stop'}</button><span style="flex:1"></span>${last ? '<button class="btn" data-wk="clear">Clear it and try it myself</button>' : '<button class="btn pri" data-wk="next">Next</button>'}</div>`;
+  document.body.appendChild(c);
+  const el = typeof target === 'function' ? target() : target ? document.querySelector(target) : null;
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash') }
+  c.querySelector('[data-wk=next],[data-wk=clear]')?.focus();
+}
+function askWalkCode() {
+  modal(`<div class="mhead"><div class="lbl2">Walk me through it</div><h2>Enter the walkthrough code</h2></div><p style="margin:0">The walkthrough fills in every answer for you, so it opens with a code your instructor gives you. Try the worksheet yourself first.</p><form id="wkf" class="lockf"><input id="wkcode" autocomplete="off" aria-label="Walkthrough code" placeholder="Code"><button class="btn pri" type="submit" id="wkcodego">Unlock the walkthrough</button></form><div id="wkcodemsg" class="hint" role="status"></div><div class="btns mfoot"><button class="btn" data-close>Cancel</button></div>`);
+  document.getElementById('wkf').addEventListener('submit', e => e.preventDefault());
+  document.getElementById('wkcode').focus();
+}
+function endWalk() { WK = null; document.getElementById('wkcard')?.remove() }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-walk]')) { if (!W().walkHash || S.walkOpen.has(W().id)) startWalk(false); else askWalkCode(); return }
+  if (e.target.id === 'wkcodego') { const v = document.getElementById('wkcode').value; if (WS.hash(v) === W().walkHash) { S.walkOpen.add(W().id); persist(); closeModal(); startWalk(false) } else document.getElementById('wkcodemsg').textContent = 'That code does not open the walkthrough for this worksheet.'; return }
+  if (e.target.id === 'walkgo') { startWalk(true); return }
+  const b = e.target.closest('[data-wk]'); if (!b) return;
+  const a = b.dataset.wk;
+  if (a === 'next') walkNext();
+  else if (a === 'exit') endWalk();
+  else if (a === 'clear') { endWalk(); const x = X(); Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: false }); build(S.cur); persist(); renderAll(); }
+});
+document.addEventListener('keydown', e => { if (WK && e.key === 'ArrowRight' && !e.target.matches('input,select,textarea')) walkNext() });
+
+// ---------- tour ----------
+const TOUR = [
+  { sel: '#wsnav', t: 'Five worksheets', p: 'Each worksheet is one business problem. Work through them in order, as the class reaches each one.' },
+  { sel: '#intro .q', t: 'The business question', p: 'This is what the manager wants to know. Every task on this worksheet collects one piece of evidence for it.' },
+  { sel: '#intro .stepper', t: 'The tasks', p: 'Work through the tasks from left to right. A tick means the task is verified. The last one, Decide, opens when all the others are done.', pre: () => goStep(0) },
+  { sel: '#work .b1', t: 'Step 1: Ask the AI', p: 'Complete the prompt by choosing an option in each blank, then run it. The AI answers in the orange column of the spreadsheet. A careless prompt gives a wrong answer, just as with a real AI tool.' },
+  { sel: '#work .b2', t: 'Step 2: Check with Excel', p: 'Work out the same thing yourself. First pick the function the task needs and read what it does. Then pick the one formula that gives the right answer. It fills the blue column.' },
+  { sel: '#work .status', t: 'Did the AI get it right?', p: 'This line tells you. If your Excel answer is right and the AI disagrees, the AI was wrong: go back to step 1 and fix the prompt.' },
+  { sel: '#sheetbox', t: 'The spreadsheet', p: 'The AI answers land in the orange columns and your Excel answers in the blue columns, side by side, so you can compare them. Click any cell to see the formula behind it.' },
+  { sel: '#intro .walk', t: 'Stuck? Walk me through it', p: 'This button fills in the whole worksheet one click at a time and explains each move, so you can see how it is done. Then clear it and try it yourself.' },
+  { sel: '#intro .dpill', t: 'Decide', p: 'When every task is verified, answer the business question using the numbers you checked.' },
+];
+let tourAt = -1;
+function tour(i) {
+  closeModal();
+  if (i >= 0 && !S.unlocked.has(S.cur)) { document.querySelectorAll('.tour-spot,.tour-card,.tour-block').forEach(n => n.remove()); tourAt = -1; document.getElementById('code')?.focus(); return }
+  document.querySelectorAll('.tour-spot,.tour-card,.tour-block').forEach(n => n.remove());
+  if (i < 0 || i >= TOUR.length) { tourAt = -1; return }
+  tourAt = i; const st = TOUR[i]; st.pre && st.pre();
+  const el = document.querySelector(st.sel); if (!el) { tour(i + 1); return }
+  el.scrollIntoView({ block: 'center', inline: 'nearest' });
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect(), pad = 6;
+    const blk = document.createElement('div'); blk.className = 'tour-block'; document.body.appendChild(blk);
+    const sp = document.createElement('div'); sp.className = 'tour-spot';
+    const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad), bot = Math.min(innerHeight - 4, r.bottom + pad), right = Math.min(innerWidth - 4, r.right + pad);
+    Object.assign(sp.style, { top: top + 'px', left: left + 'px', width: (right - left) + 'px', height: (bot - top) + 'px' }); document.body.appendChild(sp);
+    const c = document.createElement('div'); c.className = 'tour-card'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Tour');
+    c.innerHTML = `<div class="lbl2">${i + 1} of ${TOUR.length}</div><h3>${esc(st.t)}</h3><p>${esc(st.p)}</p><div class="btns"><button class="btn" data-tour="end">Close</button><span style="flex:1"></span>${i ? '<button class="btn" data-tour="back">Back</button>' : ''}<button class="btn pri" data-tour="next">${i === TOUR.length - 1 ? 'Finish' : 'Next'}</button></div>`;
+    document.body.appendChild(c);
+    const cw = Math.min(360, innerWidth - 24); c.style.width = cw + 'px'; const ch = c.offsetHeight;
+    let y = bot + 10 + ch < innerHeight ? bot + 10 : top - 10 - ch >= 0 ? top - 10 - ch : innerHeight - ch - 12;
+    let x0 = Math.min(Math.max(12, left), innerWidth - cw - 12);
+    Object.assign(c.style, { top: y + 'px', left: x0 + 'px' });
+    c.querySelector('[data-tour=next]').focus();
+  });
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-tour]'); if (t) { const a = t.dataset.tour; tour(a === 'next' ? tourAt + 1 : a === 'back' ? tourAt - 1 : -1); return } if (e.target.closest('#tourbtn')) tour(0) });
+document.addEventListener('keydown', e => { if (tourAt < 0) return; if (e.key === 'Escape') tour(-1); else if (e.key === 'ArrowRight') tour(tourAt + 1); else if (e.key === 'ArrowLeft') tour(tourAt - 1) });
+addEventListener('resize', () => { if (tourAt >= 0) tour(tourAt) });
+
+renderAll();
+if (S.unlocked.has(S.cur) && !S.seen.has(W().id)) showInstructions();
+}
+
+</script>
+</body>
+</html>
