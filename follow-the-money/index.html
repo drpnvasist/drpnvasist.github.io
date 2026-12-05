@@ -86,6 +86,8 @@ main{flex:1;display:flex;min-height:0;overflow-x:clip}
 .hero-t{font-size:min(10.5vw,19vh);color:var(--forest);line-height:.78}
 .hero-t .line+.line{margin-top:.04em}
 .title{font-size:min(7.5vw,14vh);color:inherit}
+/* the arc tilts the end letters below the line box; leave room so the next line never overlaps */
+.title.warped{padding-bottom:.3em}
 .title.long{font-size:min(5.6vw,10.5vh)}
 .kick{display:flex;justify-content:center;align-items:center;gap:12px}
 .st-tag{font-size:clamp(13px,1.8vh,16px);line-height:1;padding:8px 11px 8px 1.9em;border-radius:6px}
@@ -432,7 +434,7 @@ function angles(){
 function card(){
   const close=CO.filter(c=>S.ans[c.id]!==undefined&&c.opts[S.ans[c.id]][1]==="close").length;
   return `<div class="scr"><section class="panel st-sheet-section">${H("h1","title","Your card",["Your card"],{warped:true,nudge:{"0:5":["0px",".02em","5deg"]}})}
-  <p class="sub">Add your name, then take a screenshot or copy the text.</p>
+  <p class="sub">Add your name, then copy your card as an image to share it.</p>
   <input class="st-field name" id="name" maxlength="60" placeholder="Your name" aria-label="Your name" value="${esc(S.name)}">
   </section>
   <section class="side">
@@ -451,6 +453,46 @@ function cardText(){
   const close=CO.filter(c=>S.ans[c.id]!==undefined&&c.opts[S.ans[c.id]][1]==="close").length;
   return `Follow the money (${S.name||"Participant"})\nGuesses close to public reports: ${close} of ${CO.length}\nSurprised me most: ${S.surprise}\nMost at risk with an AI agent: ${S.risk}\nCould gain: ${S.gain}\nWhy: ${S.why}`;
 }
+
+/* draw the card on a canvas so it can be copied or saved as a PNG */
+function cardImage(){
+  const css=getComputedStyle(document.documentElement),v=(k,d)=>(css.getPropertyValue(k)||"").trim()||d;
+  const PINE=v("--pine","#013900"),PAPER=v("--paper","#f4ecd6"),INK=v("--pine-3","#16300c"),SAGE=v("--sage","#4d6a3f"),LIME=v("--lime","#b6fe00"),RULE=v("--paper-rule","#cbbf9f");
+  const HEAD='"Barlow Condensed","Arial Narrow",sans-serif',BODY='"Inter Tight","Segoe UI",Arial,sans-serif',NOTE='"Nothing You Could Do","Segoe Print",cursive';
+  const W=1200,pad=70,cx=pad+40,cw=W-2*(pad+40),sc=2;
+  const c=document.createElement("canvas"),x=c.getContext("2d");
+  const wrap=(t,w)=>{const out=[];let line="";for(const word of String(t||"–").split(/\s+/)){const tryL=line?line+" "+word:word;if(x.measureText(tryL).width>w&&line){out.push(line);line=word}else line=tryL}out.push(line);return out};
+  const close=CO.filter(k=>S.ans[k.id]!==undefined&&k.opts[S.ans[k.id]][1]==="close").length;
+  const cells=[["Guesses close to public reports",`${close} of ${CO.length}`,1,true],["The company that surprised me most",S.surprise,1],["Most at risk when an AI agent does the buying",S.risk,0],["Could gain",S.gain,1],["My reasoning",S.why,2]];
+  /* measure first, then draw */
+  const colW=(cw-40)/2,layout=[];let y=300;
+  for(let i=0;i<cells.length;){const row=cells[i][2]===2?[cells[i++]]:[cells[i++],cells[i++]].filter(Boolean);
+    let h=0;const items=row.map((cell,j)=>{const w=row.length===1?cw:colW;x.font=`700 24px ${BODY}`;const lines=cell[3]?[cell[1]]:wrap(cell[1],w);
+      const ih=34+(cell[3]?62:lines.length*34);h=Math.max(h,ih);return{cell,lines,x:cx+j*(colW+40),w}});
+    layout.push({y,items});y+=h+26}
+  const cutY=y+6,cardH=cutY+90-pad,H=cardH+2*pad+20;
+  c.width=W*sc;c.height=H*sc;x.scale(sc,sc);
+  x.fillStyle=PINE;x.fillRect(0,0,W,H);
+  x.save();x.translate(W/2,H/2);x.rotate(-.012);x.translate(-W/2,-H/2);
+  x.fillStyle="#00000055";x.beginPath();x.roundRect(pad+8,pad+12,W-2*pad,cardH,36);x.fill();
+  x.fillStyle=PAPER;x.beginPath();x.roundRect(pad,pad,W-2*pad,cardH,36);x.fill();
+  x.fillStyle=LIME;for(let dx=pad+30;dx<W-pad-30;dx+=18){x.beginPath();x.arc(dx,pad+22,4,0,7);x.fill()}
+  x.fillStyle=INK;x.font=`800 76px ${HEAD}`;x.fillText("FOLLOW THE MONEY",cx,pad+120);
+  x.fillStyle=SAGE;x.font=`400 40px ${NOTE}`;x.fillText(S.name||"Participant",cx,pad+180);
+  for(const r of layout)for(const it of r.items){
+    x.fillStyle=SAGE;x.font=`700 20px ${HEAD}`;x.fillText(it.cell[0].toUpperCase(),it.x,r.y);
+    x.fillStyle=INK;if(it.cell[3]){x.font=`800 64px ${HEAD}`;x.fillText(it.lines[0],it.x,r.y+64)}
+    else{x.font=`700 24px ${BODY}`;it.lines.forEach((l,k)=>x.fillText(l,it.x,r.y+38+k*34))}}
+  x.strokeStyle=RULE;x.lineWidth=3;x.setLineDash([12,9]);x.beginPath();x.moveTo(cx,cutY);x.lineTo(cx+cw,cutY);x.stroke();x.setLineDash([]);
+  x.fillStyle=INK;x.font=`600 22px ${BODY}`;x.fillText("Be ready to explain why you picked your most at-risk business.",cx,cutY+48);
+  x.restore();
+  return c;
+}
+const cardBlob=()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>new Promise(r=>cardImage().toBlob(r,"image/png")));
+function saveCard(blob){const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=`follow-the-money-${(S.name||"card").toLowerCase().replace(/[^a-z0-9]+/g,"-")}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function copyCard(){const m=document.getElementById("copied");m.textContent="";const p=cardBlob();
+  try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({"image/png":p})]);m.textContent="Card copied as an image. Paste it anywhere.";return}catch(e){}
+  try{saveCard(await p);m.textContent="This browser blocked copying, so the card was downloaded as an image."}catch(e){m.textContent="Copy not allowed here. Take a screenshot instead."}}
 
 function render(){
   while(S.i>0&&!unlocked(S.i))S.i--;
@@ -478,9 +520,7 @@ document.addEventListener("click",e=>{
   if(b.id==="next")return go(S.i+1);
   if(b.id==="prev"){if(S.i===n+2&&S.locked){S.locked=false;save();return render()}return go(Math.max(0,S.i-1))}
   if(b.id==="back")return go(n+2);
-  if(b.id==="copy"){const m=document.getElementById("copied");
-    try{navigator.clipboard.writeText(cardText()).then(()=>m.textContent="Copied",()=>m.textContent="Copy not allowed here. Take a screenshot instead.")}
-    catch(err){m.textContent="Copy not allowed here. Take a screenshot instead."}}
+  if(b.id==="copy")return copyCard();
 });
 app.addEventListener("input",e=>{
   if(e.target.id==="why"){S.why=e.target.value;save();const l=document.getElementById("lock");if(l)l.disabled=!(S.risk&&S.gain&&S.why.trim().length>3)}
