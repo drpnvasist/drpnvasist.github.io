@@ -7,7 +7,7 @@ const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const STORE = 'gaa-s2-genai-excel-v4';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {} } catch (e) { return {} } })();
-const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ cur: S.cur, unlocked: [...S.unlocked], name: S.name, seen: [...S.seen], walkOpen: [...S.walkOpen], w: S.w.map(x => ({ ai: x.ai, xl: x.xl, psel: x.psel, aiSel: x.aiSel, dec: x.dec, step: x.step, tries: x.tries, first: x.first, decTries: x.decTries, demo: x.demo })) })) } catch (e) { } };
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ cur: S.cur, unlocked: [...S.unlocked], name: S.name, seen: [...S.seen], walkOpen: [...S.walkOpen], w: S.w.map(x => ({ ai: x.ai, xl: x.xl, psel: x.psel, aiSel: x.aiSel, dec: x.dec, step: x.step, tries: x.tries, first: x.first, decTries: x.decTries, demo: x.demo, filled: x.filled })) })) } catch (e) { } };
 const NOFN = 'No function';
 const firstFn = f => (/^=\s*([A-Z][A-Z0-9.]*)\(/i.exec(f) || [])[1]?.toUpperCase() || NOFN;
 const pivEq = (a, b) => a && b && a.rows === b.rows && (a.cols || '') === (b.cols || '') && a.agg === b.agg && (a.agg === 'Count' || a.val === b.val) && (a.ff || '') === (b.ff || '') && (a.ff ? String(a.fv) === String(b.fv) : true);
@@ -24,7 +24,7 @@ SHEETS.forEach((w, i) => {
   const sv = (saved.w || [])[i] || {};
   const kw = keyBuild(w), exp = {};
   for (const s of w.steps) if (!s.kind) { const b = box(kw, s, 'xl'); const v = []; for (let r = b.r1; r <= b.r2; r++) for (let c = b.c1; c <= b.c2; c++) v.push(Eng.cellValue(kw, s.tab, r, c)); exp[s.id] = { h: b.r2 - b.r1 + 1, w: b.c2 - b.c1 + 1, v } }
-  S.w.push({ ai: sv.ai || {}, xl: sv.xl || {}, psel: sv.psel || {}, aiSel: sv.aiSel || {}, tries: sv.tries || {}, first: sv.first || {}, decTries: sv.decTries || 0, demo: !!sv.demo, dec: sv.dec ?? null, step: sv.step || 0, fn: {}, msg: {}, kw, exp, tab: null, sel: null });
+  S.w.push({ ai: sv.ai || {}, xl: sv.xl || {}, psel: sv.psel || {}, aiSel: sv.aiSel || {}, tries: sv.tries || {}, first: sv.first || {}, decTries: sv.decTries || 0, demo: !!sv.demo, filled: !!sv.filled, dec: sv.dec ?? null, step: sv.step || 0, fn: {}, msg: {}, kw, exp, tab: null, sel: null });
   build(i);
 });
 if (!S.unlocked.has(S.cur) && S.unlocked.size) S.cur = Math.min(...S.unlocked);
@@ -91,7 +91,7 @@ const refresh = () => { renderIntro(); renderWork(); renderGrid(); renderBar(); 
 function renderIntro() {
   const w = W(), x = X(), n = w.steps.length, all = wsDone(S.cur);
   const pills = w.steps.map((s, i) => `<button class="pill${i === x.step ? ' on' : ''}${stepDone(S.cur, s) ? ' done' : ''}" data-step="${i}"><span class="pn">${stepDone(S.cur, s) ? '✓' : i + 1}</span>${esc(s.title)}</button>`).join('') + `<button class="pill dpill${isDecide() ? ' on' : ''}${x.dec != null && x.dec === w.decision.correct(kfn(S.cur)) ? ' done' : ''}" data-step="${n}"><span class="pn">${all ? '★' : LOCK}</span>Decide</button>`;
-  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div></aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
+  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div>${S.cur > 0 ? `<button class="btn small fillprev" data-fillprev>${prevLabel()}</button>` : ''}</aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
 }
 
 function renderWork() {
@@ -163,7 +163,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#intro,#work')) return;
   const x = X(), s = W().steps[x.step];
   const st = e.target.closest('[data-step]'); if (st) { goStep(+st.dataset.step); return }
-  if (e.target.id === 'reset') { if (!x.confirmReset) { x.confirmReset = true; renderIntro(); return } Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, demo: false, dec: null, step: 0, fn: {}, msg: {}, confirmReset: false }); build(S.cur); persist(); renderAll(); return }
+  if (e.target.id === 'reset') { if (!x.confirmReset) { x.confirmReset = true; renderIntro(); return } Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, demo: false, filled: false, dec: null, step: 0, fn: {}, msg: {}, confirmReset: false }); build(S.cur); persist(); renderAll(); return }
   const fb = e.target.closest('[data-fn]'); if (fb && s) { x.fn[s.id] = fb.dataset.fn; renderWork(); return }
   const act = e.target.closest('[data-act]')?.dataset.act; if (!act || !s) return;
   if (act === 'run') { const sel = x.psel[s.id] || {}; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel); delete x.msg[s.id]; build(S.cur); track(s, 'ai'); persist(); refresh(); return }
@@ -251,7 +251,7 @@ function showInstructions() {
   <section><h3>What you need to do</h3><p>Work through these ${w.steps.length} tasks in order, using the task buttons near the top of the page:</p><ol class="ilist">${tasks}</ol></section>
   <section><h3>How to do each task</h3><ol class="ilist"><li><b>Step 1: ask the AI.</b> Choose an option in each blank of the prompt and run it. The AI’s answer goes into the orange column of the spreadsheet${w.steps.some(s => s.kind === 'pivot') ? ' (for the pivot tasks, the two pivots appear side by side under the boxes instead)' : ''}.</li><li><b>Step 2: check it with Excel.</b> Pick the function the task needs, then pick the formula that gives the right answer. It goes into the blue column, next to the AI’s.</li><li><b>Read the status line.</b> It tells you whether your Excel answer is right and whether the AI got it right. If the AI is wrong, fix the prompt and run it again. The task gets a tick when both are right.</li></ol></section>
   <section><h3>Finish</h3><p>When every task has a tick, open <b>Decide</b>, choose your answer to the business question and submit it. You will get a result card that you can copy as an image.</p></section>
-  <section><h3>Stuck?</h3><p>Press <b>Walk me through it</b>. It fills in the whole worksheet one click at a time and explains each move. It opens with a code from your instructor. Afterwards, clear it and try it yourself.</p></section>
+  <section><h3>Stuck?</h3><p>Press <b>Walk me through it</b>. It fills in the whole worksheet one click at a time and explains each move. It opens with a code from your instructor. Afterwards, clear it and try it yourself.</p></section>${S.cur > 0 ? `<section><h3>Earlier work missing?</h3><p>If your work on the earlier worksheets is not there, for example because you are on a different computer, press <b>${esc(prevLabel())}</b>. It fills in their tasks so you can review them. You do not need them for this worksheet: each worksheet stands on its own.</p></section>` : ''}
   <div class="btns mfoot"><span class="hint">Click outside this box to close it. The Instructions button at the top brings it back.</span><button class="btn pri" data-close>Start the worksheet</button></div>`, 'instr');
 }
 
@@ -261,7 +261,7 @@ function evalData() {
   const aiF = w.steps.filter(s => x.first[s.id]?.ai).length, xlF = w.steps.filter(s => x.first[s.id]?.xl).length;
   const ok = x.dec === w.decision.correct(kfn(S.cur));
   const score = Math.round(((ok ? (x.decTries <= 1 ? 40 : 25) : 0) + 30 * ver / n + 15 * aiF / n + 15 * xlF / n));
-  if (x.demo) return { w, n, ver, aiF, xlF, ok, score: 0, band: 'Walkthrough', demo: true, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+  if (x.demo || x.filled) return { w, n, ver, aiF, xlF, ok, score: 0, band: x.demo ? 'Walkthrough' : 'Filled in', how: x.demo ? 'Guided walkthrough' : 'Filled in automatically', demo: true, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
   const band = score >= 85 ? 'Excellent' : score >= 65 ? 'Good' : score >= 45 ? 'Fair' : 'Keep practising';
   return { w, n, ver, aiF, xlF, ok, score, band, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
 }
@@ -280,7 +280,7 @@ function drawCard(d) {
   const F = (s, wt = 500, fam = 'Inter, Arial, sans-serif') => `${wt} ${s}px ${fam}`;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, Wd, H);
   g.fillStyle = '#4fb3e8'; g.fillRect(0, 0, Wd, 150);
-  g.fillStyle = '#0b2236'; g.font = F(26, 600); g.fillText('Excel for decisions', 56, 58);
+  g.fillStyle = '#0b2236'; g.font = F(26, 600); g.fillText('Excel for Decisions', 56, 58);
   g.font = F(44, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(`Worksheet ${S.cur + 1}: ${d.w.title}`, 56, 116);
   g.fillStyle = '#10223a'; g.font = F(30, 600); g.fillText(S.name.trim() || 'Name not given', 56, 212);
   g.fillStyle = '#4b5d73'; g.font = F(22, 400); g.fillText(d.when, 56, 248);
@@ -289,7 +289,7 @@ function drawCard(d) {
   g.strokeStyle = d.score >= 65 ? '#12805c' : d.score >= 45 ? '#ff7a1a' : '#b42318'; g.beginPath(); g.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.score / 100); g.stroke();
   g.fillStyle = '#10223a'; g.textAlign = 'center'; g.font = F(56, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(d.demo ? '\u2013' : String(d.score), cx, cy + 14); g.font = F(20, 500); g.fillStyle = '#4b5d73'; g.fillText(d.demo ? 'not scored' : 'out of 100', cx, cy + 44); g.fillStyle = '#10223a'; g.font = F(26, 600); g.fillText(d.band, cx, cy + rr + 50); g.textAlign = 'left';
   const rows = [
-    ...(d.demo ? [['How it was done', 'Guided walkthrough', true]] : []),
+    ...(d.demo ? [['How it was done', d.how, true]] : []),
     ['Business decision', d.ok ? (d.tries <= 1 ? 'Right, first time' : `Right, after ${d.tries} tries`) : 'Not right yet', d.ok],
     ['Tasks verified', `${d.ver} of ${d.n}`, d.ver === d.n],
     ['AI prompts right first time', `${d.aiF} of ${d.n}`, d.aiF === d.n],
@@ -325,7 +325,7 @@ function startWalk(force) {
     return;
   }
   closeModal(); tour(-1);
-  Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: true }); build(S.cur); persist();
+  Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: true, filled: false }); build(S.cur); persist();
   WK = { ws: S.cur, q: walkPlan(), i: -1 }; goStep(0); renderNav(); walkCard('Here is how this worksheet is done. Each click on Next does one move and explains it. You can stop at any time.', null);
 }
 function walkNext() {
@@ -372,9 +372,38 @@ document.addEventListener('click', e => {
   const a = b.dataset.wk;
   if (a === 'next') walkNext();
   else if (a === 'exit') endWalk();
-  else if (a === 'clear') { endWalk(); const x = X(); Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: false }); build(S.cur); persist(); renderAll(); }
+  else if (a === 'clear') { endWalk(); const x = X(); Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: false, filled: false }); build(S.cur); persist(); renderAll(); }
 });
 document.addEventListener('keydown', e => { if (WK && e.key === 'ArrowRight' && !e.target.matches('input,select,textarea')) walkNext() });
+
+// ---------- fill earlier worksheets ----------
+function prevList() { const n = S.cur; return n === 1 ? 'worksheet 1' : n === 2 ? 'worksheets 1 and 2' : `worksheets 1 to ${n}` }
+function prevLabel() { return 'Fill in ' + prevList() }
+function askFillPrev() {
+  modal(`<div class="mhead"><h2>${esc(prevLabel())}?</h2></div><p style="margin:0">This fills every task in ${esc(prevList())} with the right AI prompt and the right Excel formula, so you can see that work again if it was lost, for example because you are on a different computer or the browser’s data was cleared. Tasks you have already completed stay as they are. The decision questions are left for you to answer, and the result cards of those worksheets are not scored.</p><div class="btns mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="fillgo">Fill them in</button></div>`);
+}
+function fillPrev() {
+  const done = [];
+  for (let j = 0; j < S.cur; j++) {
+    const w = SHEETS[j], x = S.w[j]; let changed = false;
+    for (const s of w.steps) {
+      if (stepDone(j, s)) continue;
+      const sel = Object.fromEntries(Object.entries(s.prompt.blanks).map(([k, v]) => [k, v[0]]));
+      x.psel[s.id] = sel; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel);
+      if (s.kind === 'pivot') x.xl[s.id] = s.pcands[0]; else { x.xl[s.id] = s.cands[0]; x.fn[s.id] = firstFn(s.cands[0]) }
+      delete x.msg[s.id]; changed = true;
+    }
+    build(j);
+    if (changed) { x.filled = true; x.step = w.steps.length }
+    S.unlocked.add(j); done.push(j + 1);
+  }
+  persist(); closeModal(); renderNav();
+  modal(`<div class="mhead"><h2>Done</h2></div><p style="margin:0">${esc(prevList().charAt(0).toUpperCase() + prevList().slice(1))} ${S.cur === 1 ? 'is' : 'are'} now filled in. Open ${S.cur === 1 ? 'it' : 'them'} from the worksheet tabs at the top to review the work or answer the decision question.</p><div class="btns mfoot"><button class="btn pri" data-close>Continue</button></div>`);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fillprev]')) { askFillPrev(); return }
+  if (e.target.id === 'fillgo') { fillPrev(); return }
+});
 
 // ---------- tour ----------
 const TOUR = [

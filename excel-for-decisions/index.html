@@ -42,7 +42,7 @@ code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 </style>
 <header class="top">
   <div class="row">
-    <div><h1>Excel for decisions</h1><p>Ask the AI, check it with Excel, then make the call.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="tourbtn homebtn" href="https://drpnvasist.com" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5 8 2.5l6 5V14h-4v-4H6v4H2z" fill="currentColor"/></svg>Home</a><button class="tourbtn" data-instr>Instructions</button><button id="tourbtn" class="tourbtn">Take the tour</button></div>
+    <div><h1>Excel for Decisions</h1><p>Ask the AI, check it with Excel, then make the call.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="tourbtn homebtn" href="https://drpnvasist.com" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5 8 2.5l6 5V14h-4v-4H6v4H2z" fill="currentColor"/></svg>Home</a><button class="tourbtn" data-instr>Instructions</button><button id="tourbtn" class="tourbtn">Take the tour</button></div>
   </div>
   <nav class="wsnav" id="wsnav" aria-label="Worksheets"></nav>
 </header>
@@ -187,7 +187,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:13.5px}
 .nm1{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .nm1 input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:var(--bg);max-width:360px}
 .ecard-wrap canvas,.ecard-img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
-.hb{width:100%;flex-wrap:nowrap}.hb .walk{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}.walk svg{width:12px;height:12px}.hb #reset{flex:none;min-height:40px}
+.fillprev{width:100%}.hb{width:100%;flex-wrap:nowrap}.hb .walk{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}.walk svg{width:12px;height:12px}.hb #reset{flex:none;min-height:40px}
 .wkcard{position:fixed;z-index:55;right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:grid;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 .wkcard p{margin:0;font-size:15px;line-height:1.5}
 .wkcard code{overflow-wrap:anywhere;font-size:13px;background:color-mix(in srgb,var(--bg) 14%,transparent);padding:1px 4px;border-radius:4px}
@@ -737,7 +737,7 @@ const WS = (() => {
           prompt: { text: 'Write an Excel formula that adds up {val} on the Orders tab where City is {city} and Category is {cat}.', blanks: { val: ['Revenue', 'Units'], city: ['"Kochi"', '"Chennai"'], cat: ['"Laptops"', '"Phones"'] }, build: s => `=SUMIFS(${A('Orders', s.val)},${OC},${s.city},${OD},${s.cat})` },
           cands: [`=SUMIFS(${OF},${OC},"Kochi",${OD},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi",${OD},"Phones")`, `=SUMIFS(${OE},${OC},"Kochi",${OD},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi")`, `=SUMIFS(${OF},${OD},"Kochi",${OC},"Laptops")`, `=SUMIFS(${OF},${OC},"Kochi",${OD},"Laptop")`, `=SUMIFS(${OF},${OC},"Chennai",${OD},"Laptops")`, `=SUMIF(${OC},"Kochi",${OF})`, `=SUMIF(${OD},"Laptops",${OF})`, `=SUMIF(${OC},"Kochi",${OF})+SUMIF(${OD},"Laptops",${OF})`, `=COUNTIFS(${OC},"Kochi",${OD},"Laptops")`] },
       ],
-      decision: { q: 'Operations can fund one returns audit next quarter. Which city should it go to?', options: () => CITIES.slice(), correct: k => { const r = [2, 3, 4, 5, 6].map(i => k('Workbench', 'I' + i)); return CITIES.indexOf(CITY_ORDER[r.indexOf(Math.max(...r))]) }, why: 'The audit belongs where the return rate is highest, not where returns are most numerous. A busy city can have more returns simply because it sells more.' }
+      decision: { q: 'Operations can fund one returns audit next quarter. Which city should it go to?', options: () => CITIES.slice(), correct: k => { const r = [2, 3, 4, 5, 6].map(i => k('Workbench', 'I' + i)); return CITIES.indexOf(CITY_ORDER[r.indexOf(Math.max(...r))]) }, why: 'The audit belongs where the return rate is highest: Chennai, where more than half of all orders came back. Here the city with the most returns also has the highest rate, but always decide on the rate, because a busy city can have more returns simply because it sells more.' }
     },
     {
       id: 'w2', title: 'Incentive payouts', codeHash: '1sna8vi', walkHash: '3roi53',
@@ -870,26 +870,26 @@ const FN = {
   SWITCH: { what: 'Matches one value against a list and returns the paired result.', syn: 'SWITCH(expression, value1, result1, [value2, result2], ..., [default])', args: [['expression', 'The value to match, e.g. B2.'], ['value1, result1', 'A possible value and what to return for it.'], ['default', 'Optional. Returned when nothing matches.']], ex: '=SWITCH(B2, "N", "North", "S", "South", "Unknown")', watch: 'Without a default, an unmatched value gives #N/A.', gs: 'Same in Google Sheets.' },
   IFERROR: { what: 'Replaces an error with a value you choose.', syn: 'IFERROR(value, value_if_error)', args: [['value', 'The formula that might fail.'], ['value_if_error', 'What to show instead.']], ex: '=IFERROR(D2/E2, "No orders")', watch: 'It hides every error, including real mistakes. Use it where you expect a specific one.', gs: 'Same in Google Sheets.' },
   VLOOKUP: { what: 'Finds a value in the first column of a table and returns a value from another column.', syn: 'VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])', args: [['lookup_value', 'What to find.'], ['table_array', 'The table; the first column is searched.'], ['col_index_num', 'Which column to return, counting from 1.'], ['range_lookup', 'FALSE for an exact match. Leaving it out means approximate.']], ex: '=VLOOKUP(I2, Stores!A2:C9, 3, FALSE)', watch: 'Forgetting FALSE gives a wrong answer silently on unsorted data.', gs: 'Same in Google Sheets.' },
-  XLOOKUP: { what: 'Finds a value in one range and returns the matching value from another.', syn: 'XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found])', args: [['lookup_value', 'What to find.'], ['lookup_array', 'Where to search.'], ['return_array', 'What to return from the same position.'], ['if_not_found', 'Optional text to show when there is no match.']], ex: '=XLOOKUP(I2, Stores!A2:A9, Stores!B2:B9)', watch: 'Exact match by default, so no FALSE needed. Both ranges must be the same height.', gs: 'Same in Google Sheets.' },
+  XLOOKUP: { what: 'Finds a value in one range and returns the matching value from another.', syn: 'XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])', args: [['lookup_value', 'What to find.'], ['lookup_array', 'Where to search.'], ['return_array', 'What to return from the same position.'], ['if_not_found', 'Optional text to show when there is no match.']], ex: '=XLOOKUP(I2, Stores!A2:A9, Stores!B2:B9)', watch: 'Exact match by default, so no FALSE needed. Both ranges must be the same height.', gs: 'Same in Google Sheets.' },
   INDEX: { what: 'Returns the value at a given row (and column) of a range.', syn: 'INDEX(array, row_num, [column_num])', args: [['array', 'The range.'], ['row_num', 'Which row.'], ['column_num', 'Which column.']], ex: '=INDEX(Stores!B2:B9, MATCH(I2, Stores!A2:A9, 0))', watch: 'Paired with MATCH, it does what XLOOKUP does in older Excel.', gs: 'Same in Google Sheets.' },
   MATCH: { what: 'Returns the position of a value in a range.', syn: 'MATCH(lookup_value, lookup_array, [match_type])', args: [['lookup_value', 'What to find.'], ['lookup_array', 'Where to look.'], ['match_type', '0 for an exact match.']], ex: '=MATCH("CHN-01", Stores!A2:A9, 0)', watch: 'Use 0 unless the list is sorted.', gs: 'Same in Google Sheets.' },
   FILTER: { what: 'Returns the rows of a range that meet your conditions.', syn: 'FILTER(array, include, [if_empty])', args: [['array', 'The rows to return.'], ['include', 'A TRUE/FALSE test of the same height. Join tests with * for AND, + for OR.'], ['if_empty', 'Optional. Shown when nothing matches.']], ex: '=FILTER(A2:F37, (D2:D37="High")*(E2:E37="Open"))', watch: 'Wrap each condition in brackets before multiplying them.', gs: 'Google Sheets: FILTER(range, condition1, [condition2, ...]), with each condition as its own argument and no if_empty.' },
-  SORT: { what: 'Sorts a range or a spilled result.', syn: 'SORT(array, [sort_index], [sort_order])', args: [['array', 'What to sort. A2# means everything A2 spilled.'], ['sort_index', 'Which column to sort by, counting from 1.'], ['sort_order', '1 ascending, -1 descending.']], ex: '=SORT(A2#, 6, -1)', watch: 'The column number counts within the array, not the sheet.', gs: 'Google Sheets: SORT(range, column, is_ascending) with TRUE/FALSE.' },
+  SORT: { what: 'Sorts a range or a spilled result.', syn: 'SORT(array, [sort_index], [sort_order], [by_col])', args: [['array', 'What to sort. A2# means everything A2 spilled.'], ['sort_index', 'Which column to sort by, counting from 1.'], ['sort_order', '1 ascending, -1 descending.']], ex: '=SORT(A2#, 6, -1)', watch: 'The column number counts within the array, not the sheet.', gs: 'Google Sheets: SORT(range, column, is_ascending) with TRUE/FALSE.' },
   SORTBY: { what: 'Sorts one range by the values of another.', syn: 'SORTBY(array, by_array1, [sort_order1], ...)', args: [['array', 'What to sort.'], ['by_array1', 'The values to sort by.'], ['sort_order1', '1 or -1.']], ex: '=SORTBY(A2:A37, F2:F37, -1)', watch: 'The by_array must be the same height as array.', gs: 'Not in Google Sheets. Its SORT can sort by another range: SORT(A2:A37, F2:F37, FALSE).' },
   TEXTJOIN: { what: 'Joins many values into one cell with a separator.', syn: 'TEXTJOIN(delimiter, ignore_empty, text1, [text2], ...)', args: [['delimiter', 'What goes between values, e.g. ", ".'], ['ignore_empty', 'TRUE skips blank cells.'], ['text1', 'A range, array or value.']], ex: '=TEXTJOIN(", ", TRUE, FILTER(A2:A37, C2:C37="Kochi"))', watch: 'Put the separator first, in quotes.', gs: 'Same in Google Sheets.' },
   CONCAT: { what: 'Joins values with no separator.', syn: 'CONCAT(text1, [text2], ...)', args: [['text1', 'A value or range.']], ex: '=CONCAT(A2, "-", B2)', watch: 'The & operator does the same: =A2&"-"&B2.', gs: 'Google Sheets CONCAT takes two values; use CONCATENATE or &.' },
-  TEXTSPLIT: { what: 'Splits text into columns (and rows) at a separator.', syn: 'TEXTSPLIT(text, col_delimiter, [row_delimiter], [ignore_empty])', args: [['text', 'The text to split.'], ['col_delimiter', 'Where to cut, e.g. " | ".'], ['row_delimiter', 'Optional, to split into rows as well.']], ex: '=TEXTSPLIT(A2, " | ")', watch: 'The separator must match exactly, spaces included.', gs: 'Google Sheets: SPLIT(A2, " | ", FALSE).' },
-  TEXTBEFORE: { what: 'Returns the text before a separator.', syn: 'TEXTBEFORE(text, delimiter, [instance_num])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTBEFORE("TRX-9876", "-")  → TRX', watch: 'Returns #N/A if the separator is not found.', gs: 'Google Sheets: use REGEXEXTRACT or LEFT with FIND.' },
-  TEXTAFTER: { what: 'Returns the text after a separator.', syn: 'TEXTAFTER(text, delimiter, [instance_num])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTAFTER("TRX-9876", "-")  → 9876', watch: 'The result is text. Wrap it in VALUE to use it as a number.', gs: 'Google Sheets: use REGEXEXTRACT or MID with FIND.' },
+  TEXTSPLIT: { what: 'Splits text into columns (and rows) at a separator.', syn: 'TEXTSPLIT(text, col_delimiter, [row_delimiter], [ignore_empty], [match_mode], [pad_with])', args: [['text', 'The text to split.'], ['col_delimiter', 'Where to cut, e.g. " | ".'], ['row_delimiter', 'Optional, to split into rows as well.']], ex: '=TEXTSPLIT(A2, " | ")', watch: 'The separator must match exactly, spaces included.', gs: 'Google Sheets: SPLIT(A2, " | ", FALSE).' },
+  TEXTBEFORE: { what: 'Returns the text before a separator.', syn: 'TEXTBEFORE(text, delimiter, [instance_num], [match_mode], [match_end], [if_not_found])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTBEFORE("TRX-9876", "-")  → TRX', watch: 'Returns #N/A if the separator is not found, unless you supply if_not_found.', gs: 'Google Sheets: use REGEXEXTRACT or LEFT with FIND.' },
+  TEXTAFTER: { what: 'Returns the text after a separator.', syn: 'TEXTAFTER(text, delimiter, [instance_num], [match_mode], [match_end], [if_not_found])', args: [['text', 'The text.'], ['delimiter', 'What to look for.'], ['instance_num', 'Optional. Which occurrence.']], ex: '=TEXTAFTER("TRX-9876", "-")  → 9876', watch: 'The result is text. Wrap it in VALUE to use it as a number.', gs: 'Google Sheets: use REGEXEXTRACT or MID with FIND.' },
   LEFT: { what: 'Returns characters from the start of text.', syn: 'LEFT(text, [num_chars])', args: [['text', 'The text.'], ['num_chars', 'How many characters.']], ex: '=LEFT("Kolkata", 3)  → Kol', watch: 'Works only when the part you want has a fixed length.', gs: 'Same in Google Sheets.' },
   RIGHT: { what: 'Returns characters from the end of text.', syn: 'RIGHT(text, [num_chars])', args: [['text', 'The text.'], ['num_chars', 'How many characters.']], ex: '=RIGHT("Bangalore", 4)  → lore', watch: 'Same fixed-length caution as LEFT.', gs: 'Same in Google Sheets.' },
   MID: { what: 'Returns characters from the middle of text.', syn: 'MID(text, start_num, num_chars)', args: [['text', 'The text.'], ['start_num', 'Position of the first character.'], ['num_chars', 'How many characters.']], ex: '=MID("TRX-9876", 5, 4)  → 9876', watch: 'Positions start at 1.', gs: 'Same in Google Sheets.' },
   LEN: { what: 'Counts the characters in text, spaces included.', syn: 'LEN(text)', args: [['text', 'The text.']], ex: '=LEN("Mumbai")  → 6', watch: 'Trailing spaces count. TRIM first if the data is messy.', gs: 'Same in Google Sheets.' },
   FIND: { what: 'Returns the position of one piece of text inside another.', syn: 'FIND(find_text, within_text, [start_num])', args: [['find_text', 'What to find.'], ['within_text', 'Where to look.']], ex: '=FIND(" ", "Amit Sharma")  → 5', watch: 'Case-sensitive. SEARCH is not.', gs: 'Same in Google Sheets.' },
   VALUE: { what: 'Turns text that looks like a number into a number.', syn: 'VALUE(text)', args: [['text', 'Text such as "9876".']], ex: '=VALUE(TEXTAFTER(C2, "-"))', watch: 'Numbers stored as text will not add up until converted.', gs: 'Same in Google Sheets.' },
-  REGEXEXTRACT: { what: 'Returns the part of text that matches a pattern.', syn: 'REGEXEXTRACT(text, pattern, [return_mode])', args: [['text', 'The text.'], ['pattern', 'A regular expression, e.g. "\\d+" for digits.'], ['return_mode', 'Optional. 0 first match, 1 all matches.']], ex: '=REGEXEXTRACT("Honda Accord 2019", "\\d{4}")  → 2019', watch: 'The result is text.', gs: 'Same in Google Sheets.' },
+  REGEXEXTRACT: { what: 'Returns the part of text that matches a pattern.', syn: 'REGEXEXTRACT(text, pattern, [return_mode], [case_sensitivity])', args: [['text', 'The text.'], ['pattern', 'A regular expression, e.g. "\\d+" for digits.'], ['return_mode', 'Optional. 0 first match, 1 all matches, 2 the capture groups of the first match.']], ex: '=REGEXEXTRACT("Honda Accord 2019", "\\d{4}")  → 2019', watch: 'The result is text.', gs: 'Google Sheets: REGEXEXTRACT(text, regular_expression), with no return_mode. It returns the first match.' },
   TRIM: { what: 'Removes extra spaces.', syn: 'TRIM(text)', args: [['text', 'The text.']], ex: '=TRIM("  Kochi ")  → Kochi', watch: 'Run it before splitting or matching messy text.', gs: 'Same in Google Sheets.' },
-  LAMBDA: { what: 'Defines your own reusable function. Save it in the name manager to call it by name.', syn: 'LAMBDA(parameter1, [parameter2], ..., calculation)', args: [['parameter', 'Names for the inputs.'], ['calculation', 'The formula using those names; always last.']], ex: '=LAMBDA(revenue, rate, revenue*(1-rate))', watch: 'Parameter names must not look like cell addresses (x1, ab12).', gs: 'Google Sheets: Data, then Named functions.' },
+  LAMBDA: { what: 'Defines your own reusable function. Save it in Name Manager to call it by name.', syn: 'LAMBDA(parameter1, [parameter2], ..., calculation)', args: [['parameter', 'Names for the inputs.'], ['calculation', 'The formula using those names; always last.']], ex: '=LAMBDA(revenue, rate, revenue*(1-rate))', watch: 'Parameter names must not look like cell addresses (x1, ab12).', gs: 'Google Sheets: Data, then Named functions.' },
   LET: { what: 'Names intermediate results inside one formula.', syn: 'LET(name1, value1, [name2, value2], ..., calculation)', args: [['name1', 'A name.'], ['value1', 'What it stands for.'], ['calculation', 'The final formula; always last.']], ex: '=LET(rate, D2/C2, IF(rate>=1, "Met", "Missed"))', watch: 'Makes long formulas readable and avoids repeating the same calculation.', gs: 'Same in Google Sheets.' },
 };
 
@@ -902,7 +902,7 @@ const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const STORE = 'gaa-s2-genai-excel-v4';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {} } catch (e) { return {} } })();
-const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ cur: S.cur, unlocked: [...S.unlocked], name: S.name, seen: [...S.seen], walkOpen: [...S.walkOpen], w: S.w.map(x => ({ ai: x.ai, xl: x.xl, psel: x.psel, aiSel: x.aiSel, dec: x.dec, step: x.step, tries: x.tries, first: x.first, decTries: x.decTries, demo: x.demo })) })) } catch (e) { } };
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ cur: S.cur, unlocked: [...S.unlocked], name: S.name, seen: [...S.seen], walkOpen: [...S.walkOpen], w: S.w.map(x => ({ ai: x.ai, xl: x.xl, psel: x.psel, aiSel: x.aiSel, dec: x.dec, step: x.step, tries: x.tries, first: x.first, decTries: x.decTries, demo: x.demo, filled: x.filled })) })) } catch (e) { } };
 const NOFN = 'No function';
 const firstFn = f => (/^=\s*([A-Z][A-Z0-9.]*)\(/i.exec(f) || [])[1]?.toUpperCase() || NOFN;
 const pivEq = (a, b) => a && b && a.rows === b.rows && (a.cols || '') === (b.cols || '') && a.agg === b.agg && (a.agg === 'Count' || a.val === b.val) && (a.ff || '') === (b.ff || '') && (a.ff ? String(a.fv) === String(b.fv) : true);
@@ -919,7 +919,7 @@ SHEETS.forEach((w, i) => {
   const sv = (saved.w || [])[i] || {};
   const kw = keyBuild(w), exp = {};
   for (const s of w.steps) if (!s.kind) { const b = box(kw, s, 'xl'); const v = []; for (let r = b.r1; r <= b.r2; r++) for (let c = b.c1; c <= b.c2; c++) v.push(Eng.cellValue(kw, s.tab, r, c)); exp[s.id] = { h: b.r2 - b.r1 + 1, w: b.c2 - b.c1 + 1, v } }
-  S.w.push({ ai: sv.ai || {}, xl: sv.xl || {}, psel: sv.psel || {}, aiSel: sv.aiSel || {}, tries: sv.tries || {}, first: sv.first || {}, decTries: sv.decTries || 0, demo: !!sv.demo, dec: sv.dec ?? null, step: sv.step || 0, fn: {}, msg: {}, kw, exp, tab: null, sel: null });
+  S.w.push({ ai: sv.ai || {}, xl: sv.xl || {}, psel: sv.psel || {}, aiSel: sv.aiSel || {}, tries: sv.tries || {}, first: sv.first || {}, decTries: sv.decTries || 0, demo: !!sv.demo, filled: !!sv.filled, dec: sv.dec ?? null, step: sv.step || 0, fn: {}, msg: {}, kw, exp, tab: null, sel: null });
   build(i);
 });
 if (!S.unlocked.has(S.cur) && S.unlocked.size) S.cur = Math.min(...S.unlocked);
@@ -986,7 +986,7 @@ const refresh = () => { renderIntro(); renderWork(); renderGrid(); renderBar(); 
 function renderIntro() {
   const w = W(), x = X(), n = w.steps.length, all = wsDone(S.cur);
   const pills = w.steps.map((s, i) => `<button class="pill${i === x.step ? ' on' : ''}${stepDone(S.cur, s) ? ' done' : ''}" data-step="${i}"><span class="pn">${stepDone(S.cur, s) ? '✓' : i + 1}</span>${esc(s.title)}</button>`).join('') + `<button class="pill dpill${isDecide() ? ' on' : ''}${x.dec != null && x.dec === w.decision.correct(kfn(S.cur)) ? ' done' : ''}" data-step="${n}"><span class="pn">${all ? '★' : LOCK}</span>Decide</button>`;
-  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div></aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
+  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div>${S.cur > 0 ? `<button class="btn small fillprev" data-fillprev>${prevLabel()}</button>` : ''}</aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
 }
 
 function renderWork() {
@@ -1058,7 +1058,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#intro,#work')) return;
   const x = X(), s = W().steps[x.step];
   const st = e.target.closest('[data-step]'); if (st) { goStep(+st.dataset.step); return }
-  if (e.target.id === 'reset') { if (!x.confirmReset) { x.confirmReset = true; renderIntro(); return } Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, demo: false, dec: null, step: 0, fn: {}, msg: {}, confirmReset: false }); build(S.cur); persist(); renderAll(); return }
+  if (e.target.id === 'reset') { if (!x.confirmReset) { x.confirmReset = true; renderIntro(); return } Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, demo: false, filled: false, dec: null, step: 0, fn: {}, msg: {}, confirmReset: false }); build(S.cur); persist(); renderAll(); return }
   const fb = e.target.closest('[data-fn]'); if (fb && s) { x.fn[s.id] = fb.dataset.fn; renderWork(); return }
   const act = e.target.closest('[data-act]')?.dataset.act; if (!act || !s) return;
   if (act === 'run') { const sel = x.psel[s.id] || {}; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel); delete x.msg[s.id]; build(S.cur); track(s, 'ai'); persist(); refresh(); return }
@@ -1146,7 +1146,7 @@ function showInstructions() {
   <section><h3>What you need to do</h3><p>Work through these ${w.steps.length} tasks in order, using the task buttons near the top of the page:</p><ol class="ilist">${tasks}</ol></section>
   <section><h3>How to do each task</h3><ol class="ilist"><li><b>Step 1: ask the AI.</b> Choose an option in each blank of the prompt and run it. The AI’s answer goes into the orange column of the spreadsheet${w.steps.some(s => s.kind === 'pivot') ? ' (for the pivot tasks, the two pivots appear side by side under the boxes instead)' : ''}.</li><li><b>Step 2: check it with Excel.</b> Pick the function the task needs, then pick the formula that gives the right answer. It goes into the blue column, next to the AI’s.</li><li><b>Read the status line.</b> It tells you whether your Excel answer is right and whether the AI got it right. If the AI is wrong, fix the prompt and run it again. The task gets a tick when both are right.</li></ol></section>
   <section><h3>Finish</h3><p>When every task has a tick, open <b>Decide</b>, choose your answer to the business question and submit it. You will get a result card that you can copy as an image.</p></section>
-  <section><h3>Stuck?</h3><p>Press <b>Walk me through it</b>. It fills in the whole worksheet one click at a time and explains each move. It opens with a code from your instructor. Afterwards, clear it and try it yourself.</p></section>
+  <section><h3>Stuck?</h3><p>Press <b>Walk me through it</b>. It fills in the whole worksheet one click at a time and explains each move. It opens with a code from your instructor. Afterwards, clear it and try it yourself.</p></section>${S.cur > 0 ? `<section><h3>Earlier work missing?</h3><p>If your work on the earlier worksheets is not there, for example because you are on a different computer, press <b>${esc(prevLabel())}</b>. It fills in their tasks so you can review them. You do not need them for this worksheet: each worksheet stands on its own.</p></section>` : ''}
   <div class="btns mfoot"><span class="hint">Click outside this box to close it. The Instructions button at the top brings it back.</span><button class="btn pri" data-close>Start the worksheet</button></div>`, 'instr');
 }
 
@@ -1156,7 +1156,7 @@ function evalData() {
   const aiF = w.steps.filter(s => x.first[s.id]?.ai).length, xlF = w.steps.filter(s => x.first[s.id]?.xl).length;
   const ok = x.dec === w.decision.correct(kfn(S.cur));
   const score = Math.round(((ok ? (x.decTries <= 1 ? 40 : 25) : 0) + 30 * ver / n + 15 * aiF / n + 15 * xlF / n));
-  if (x.demo) return { w, n, ver, aiF, xlF, ok, score: 0, band: 'Walkthrough', demo: true, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
+  if (x.demo || x.filled) return { w, n, ver, aiF, xlF, ok, score: 0, band: x.demo ? 'Walkthrough' : 'Filled in', how: x.demo ? 'Guided walkthrough' : 'Filled in automatically', demo: true, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
   const band = score >= 85 ? 'Excellent' : score >= 65 ? 'Good' : score >= 45 ? 'Fair' : 'Keep practising';
   return { w, n, ver, aiF, xlF, ok, score, band, tries: x.decTries || 0, when: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
 }
@@ -1175,7 +1175,7 @@ function drawCard(d) {
   const F = (s, wt = 500, fam = 'Inter, Arial, sans-serif') => `${wt} ${s}px ${fam}`;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, Wd, H);
   g.fillStyle = '#4fb3e8'; g.fillRect(0, 0, Wd, 150);
-  g.fillStyle = '#0b2236'; g.font = F(26, 600); g.fillText('Excel for decisions', 56, 58);
+  g.fillStyle = '#0b2236'; g.font = F(26, 600); g.fillText('Excel for Decisions', 56, 58);
   g.font = F(44, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(`Worksheet ${S.cur + 1}: ${d.w.title}`, 56, 116);
   g.fillStyle = '#10223a'; g.font = F(30, 600); g.fillText(S.name.trim() || 'Name not given', 56, 212);
   g.fillStyle = '#4b5d73'; g.font = F(22, 400); g.fillText(d.when, 56, 248);
@@ -1184,7 +1184,7 @@ function drawCard(d) {
   g.strokeStyle = d.score >= 65 ? '#12805c' : d.score >= 45 ? '#ff7a1a' : '#b42318'; g.beginPath(); g.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.score / 100); g.stroke();
   g.fillStyle = '#10223a'; g.textAlign = 'center'; g.font = F(56, 700, 'Outfit, Inter, Arial, sans-serif'); g.fillText(d.demo ? '\u2013' : String(d.score), cx, cy + 14); g.font = F(20, 500); g.fillStyle = '#4b5d73'; g.fillText(d.demo ? 'not scored' : 'out of 100', cx, cy + 44); g.fillStyle = '#10223a'; g.font = F(26, 600); g.fillText(d.band, cx, cy + rr + 50); g.textAlign = 'left';
   const rows = [
-    ...(d.demo ? [['How it was done', 'Guided walkthrough', true]] : []),
+    ...(d.demo ? [['How it was done', d.how, true]] : []),
     ['Business decision', d.ok ? (d.tries <= 1 ? 'Right, first time' : `Right, after ${d.tries} tries`) : 'Not right yet', d.ok],
     ['Tasks verified', `${d.ver} of ${d.n}`, d.ver === d.n],
     ['AI prompts right first time', `${d.aiF} of ${d.n}`, d.aiF === d.n],
@@ -1220,7 +1220,7 @@ function startWalk(force) {
     return;
   }
   closeModal(); tour(-1);
-  Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: true }); build(S.cur); persist();
+  Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: true, filled: false }); build(S.cur); persist();
   WK = { ws: S.cur, q: walkPlan(), i: -1 }; goStep(0); renderNav(); walkCard('Here is how this worksheet is done. Each click on Next does one move and explains it. You can stop at any time.', null);
 }
 function walkNext() {
@@ -1267,9 +1267,38 @@ document.addEventListener('click', e => {
   const a = b.dataset.wk;
   if (a === 'next') walkNext();
   else if (a === 'exit') endWalk();
-  else if (a === 'clear') { endWalk(); const x = X(); Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: false }); build(S.cur); persist(); renderAll(); }
+  else if (a === 'clear') { endWalk(); const x = X(); Object.assign(x, { ai: {}, xl: {}, psel: {}, aiSel: {}, tries: {}, first: {}, decTries: 0, dec: null, fn: {}, msg: {}, demo: false, filled: false }); build(S.cur); persist(); renderAll(); }
 });
 document.addEventListener('keydown', e => { if (WK && e.key === 'ArrowRight' && !e.target.matches('input,select,textarea')) walkNext() });
+
+// ---------- fill earlier worksheets ----------
+function prevList() { const n = S.cur; return n === 1 ? 'worksheet 1' : n === 2 ? 'worksheets 1 and 2' : `worksheets 1 to ${n}` }
+function prevLabel() { return 'Fill in ' + prevList() }
+function askFillPrev() {
+  modal(`<div class="mhead"><h2>${esc(prevLabel())}?</h2></div><p style="margin:0">This fills every task in ${esc(prevList())} with the right AI prompt and the right Excel formula, so you can see that work again if it was lost, for example because you are on a different computer or the browser’s data was cleared. Tasks you have already completed stay as they are. The decision questions are left for you to answer, and the result cards of those worksheets are not scored.</p><div class="btns mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="fillgo">Fill them in</button></div>`);
+}
+function fillPrev() {
+  const done = [];
+  for (let j = 0; j < S.cur; j++) {
+    const w = SHEETS[j], x = S.w[j]; let changed = false;
+    for (const s of w.steps) {
+      if (stepDone(j, s)) continue;
+      const sel = Object.fromEntries(Object.entries(s.prompt.blanks).map(([k, v]) => [k, v[0]]));
+      x.psel[s.id] = sel; x.ai[s.id] = s.prompt.build(sel); x.aiSel[s.id] = JSON.stringify(sel);
+      if (s.kind === 'pivot') x.xl[s.id] = s.pcands[0]; else { x.xl[s.id] = s.cands[0]; x.fn[s.id] = firstFn(s.cands[0]) }
+      delete x.msg[s.id]; changed = true;
+    }
+    build(j);
+    if (changed) { x.filled = true; x.step = w.steps.length }
+    S.unlocked.add(j); done.push(j + 1);
+  }
+  persist(); closeModal(); renderNav();
+  modal(`<div class="mhead"><h2>Done</h2></div><p style="margin:0">${esc(prevList().charAt(0).toUpperCase() + prevList().slice(1))} ${S.cur === 1 ? 'is' : 'are'} now filled in. Open ${S.cur === 1 ? 'it' : 'them'} from the worksheet tabs at the top to review the work or answer the decision question.</p><div class="btns mfoot"><button class="btn pri" data-close>Continue</button></div>`);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-fillprev]')) { askFillPrev(); return }
+  if (e.target.id === 'fillgo') { fillPrev(); return }
+});
 
 // ---------- tour ----------
 const TOUR = [

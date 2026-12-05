@@ -23,6 +23,7 @@ Each worksheet and each worksheet's "Walk me through it" guide is locked with a 
 - Automatic checking against the correct answer, including exact text, number types and spill size.
 - Decision question at the end of each worksheet, with a result card (score out of 100) that students can copy as an image.
 - Instructions box, a guided tour, and a step-by-step "Walk me through it" mode (not scored).
+- "Fill in earlier worksheets" button on worksheets 2 to 5: fills every unfinished task in the earlier worksheets with the right AI prompt and Excel formula, and unlocks them, for students whose saved progress was lost. Decision questions are left open, and those result cards are marked not scored.
 - Progress is saved in the student's own browser only.
 
 ## Files
