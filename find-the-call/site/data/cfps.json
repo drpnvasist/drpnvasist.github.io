@@ -1,155 +1,5 @@
 [
  {
-  "title": "Digital Innovation and Entrepreneurship Management in Asia",
-  "url": "https://link.springer.com/collections/fffcabdbdi",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 210,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "By invitation only: Valuing health and longevity: Advances and innovations",
-  "url": "https://link.springer.com/collections/gdbbbihied",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 657,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Artificial Intelligence and Law",
-  "url": "https://link.springer.com/collections/fggbgdgihe",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 1212,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Call for Papers: Special Issue on Microfoundations of International Business",
-  "url": "https://link.springer.com/collections/fbcifgfdga",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 1557,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "SI: The impact of 4*50 years research in mathematical optimization",
-  "url": "https://link.springer.com/collections/ehheichije",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 1654,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Special Issue: Latest Developments in Intelligent Scheduling: Theory, Models and Applications",
-  "url": "https://link.springer.com/collections/bagidcejaa",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 1732,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Celebrating a Decade of Digital Diplomacy: Theory and Practice",
-  "url": "https://link.springer.com/collections/ajdgchghdh",
-  "opens": null,
-  "closes": "2026-11-30",
-  "ongoing": false,
-  "journal_id": 2092,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Topical Collection: \"Critical Perspectives on Digital Platform Ecosystems: Governance, Influence, and Consequences\"",
-  "url": "https://link.springer.com/collections/ecbjjiecib",
-  "opens": null,
-  "closes": "2026-12-01",
-  "ongoing": false,
-  "journal_id": 619,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Game Theory and Economic Applications, IWGTEA-2026",
-  "url": "https://link.springer.com/collections/fidiabdbfa",
-  "opens": null,
-  "closes": "2026-12-01",
-  "ongoing": false,
-  "journal_id": 1036,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Special Issue: Project Management and Scheduling",
-  "url": "https://link.springer.com/collections/eeiiibbgfh",
-  "opens": null,
-  "closes": "2026-12-01",
-  "ongoing": false,
-  "journal_id": 1732,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "The Influence of Agents in International Cooperation",
-  "url": "https://link.springer.com/collections/jfibdeafie",
-  "opens": null,
-  "closes": "2026-12-01",
-  "ongoing": false,
-  "journal_id": 2240,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Special Issue: From Social Systems Theory to Systemic Practice: Tools for Management, Consulting, and Organisational Research",
-  "url": "https://link.springer.com/collections/ccfbgjjceg",
-  "opens": null,
-  "closes": "2026-12-01",
-  "ongoing": false,
-  "journal_id": 2422,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "Narratives in Times of Uncertainty: Productivity, Temporality, Change",
-  "url": "https://link.springer.com/collections/fidbhchegc",
-  "opens": null,
-  "closes": "2026-12-03",
-  "ongoing": false,
-  "journal_id": 1575,
-  "source": "scraped",
-  "first_seen": "2026-11-28"
- },
- {
-  "title": "Provider Payment Reform and Incentives: New Insights into Design, Implementation, and Impacts of Alternative Payment Models",
-  "url": "https://link.springer.com/collections/jcddihiced",
-  "opens": null,
-  "closes": "2026-12-04",
-  "ongoing": false,
-  "journal_id": 831,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
-  "title": "The New Wellbeing Debate and Regional Science",
-  "url": "https://link.springer.com/collections/hgjghbihfe",
-  "opens": null,
-  "closes": "2026-12-10",
-  "ongoing": false,
-  "journal_id": 2446,
-  "source": "scraped",
-  "first_seen": "2026-11-25"
- },
- {
   "title": "Interfaces between AI and decision-making under uncertainty",
   "url": "https://link.springer.com/collections/ehgfcjfbhe",
   "opens": null,
@@ -196,6 +46,16 @@
   "closes": "2026-12-15",
   "ongoing": false,
   "journal_id": 1949,
+  "source": "scraped",
+  "first_seen": "2026-11-25"
+ },
+ {
+  "title": "Special Issue: Project Management and Scheduling",
+  "url": "https://link.springer.com/collections/eeiiibbgfh",
+  "opens": null,
+  "closes": "2026-12-23",
+  "ongoing": false,
+  "journal_id": 1732,
   "source": "scraped",
   "first_seen": "2026-11-25"
  },
@@ -530,6 +390,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Entrepreneurship in the MENA Region",
+  "url": "https://link.springer.com/collections/agfgediacj",
+  "opens": null,
+  "closes": "2026-12-31",
+  "ongoing": false,
+  "journal_id": 2305,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Promoting sustainable development to improve the quality of life in the Mediterranean region: innovative methods and applications",
   "url": "https://link.springer.com/collections/jbdbgbciaj",
   "opens": null,
@@ -640,6 +510,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "The New Wellbeing Debate and Regional Science",
+  "url": "https://link.springer.com/collections/hgjghbihfe",
+  "opens": null,
+  "closes": "2027-01-15",
+  "ongoing": false,
+  "journal_id": 2446,
+  "source": "scraped",
+  "first_seen": "2026-11-25"
+ },
+ {
   "title": "Digital Platforms for Sustainable Community-Based Tourism Management",
   "url": "https://link.springer.com/collections/cieajegchh",
   "opens": null,
@@ -730,6 +610,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Call for Papers - To Right a Wrong: Theorizing and Guiding the Practice of Moral Repair",
+  "url": "https://link.springer.com/collections/diafadeeeg",
+  "opens": null,
+  "closes": "2027-01-31",
+  "ongoing": false,
+  "journal_id": 1297,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Applying Behavioural Insights to the Field of Consumer Regulation",
   "url": "https://link.springer.com/collections/dbfdeehjdg",
   "opens": null,
@@ -740,6 +630,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Special Issue in Honour of Magnus Ericsson",
+  "url": "https://link.springer.com/collections/aejabchiih",
+  "opens": null,
+  "closes": "2027-01-31",
+  "ongoing": false,
+  "journal_id": 1972,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Unpacking Digitalization: Antecedents, Strategies, and Performance Implications",
   "url": "https://link.springer.com/collections/eghcgfcedb",
   "opens": null,
@@ -748,6 +648,16 @@
   "journal_id": 2246,
   "source": "scraped",
   "first_seen": "2026-11-25"
+ },
+ {
+  "title": "Call for Papers - Business, Human Rights Abuses, and the Climate Crisis: Towards Integrated Responses",
+  "url": "https://link.springer.com/collections/beigcgbiga",
+  "opens": null,
+  "closes": "2027-02-01",
+  "ongoing": false,
+  "journal_id": 1297,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
  },
  {
   "title": "Special Issue: Digital Technologies for Combating Unethical Labour Practices and Promoting Human Rights",
@@ -836,6 +746,16 @@
   "closes": "2027-03-01",
   "ongoing": false,
   "journal_id": 2446,
+  "source": "scraped",
+  "first_seen": "2026-11-25"
+ },
+ {
+  "title": "Provider Payment Reform and Incentives: New Insights into Design, Implementation, and Impacts of Alternative Payment Models",
+  "url": "https://link.springer.com/collections/jcddihiced",
+  "opens": null,
+  "closes": "2027-03-04",
+  "ongoing": false,
+  "journal_id": 831,
   "source": "scraped",
   "first_seen": "2026-11-25"
  },
@@ -1030,6 +950,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Impact Investing, Private Capital and Sustainable Economic Transformation",
+  "url": "https://link.springer.com/collections/ajeiccgjjj",
+  "opens": null,
+  "closes": "2027-06-01",
+  "ongoing": false,
+  "journal_id": 674,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Critical Agrifood Studies Meets Media Studies",
   "url": "https://link.springer.com/collections/cgaihddjjh",
   "opens": null,
@@ -1110,6 +1040,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Special Collection on Attention and Memory in Task Sequencing and Interruption Control",
+  "url": "https://link.springer.com/collections/chdcegecif",
+  "opens": null,
+  "closes": "2027-07-01",
+  "ongoing": false,
+  "journal_id": 2130,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Special Issue: Contextual Optimization with Side Information: Theory, Methodology, and Applications",
   "url": "https://link.springer.com/collections/iajhfddihe",
   "opens": null,
@@ -1130,6 +1070,16 @@
   "first_seen": "2026-11-25"
  },
  {
+  "title": "Simulation and Optimization of Complex Systems",
+  "url": "https://link.springer.com/collections/egebaegiba",
+  "opens": null,
+  "closes": "2027-07-31",
+  "ongoing": false,
+  "journal_id": 381,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
+ },
+ {
   "title": "Recent Advances in Quantum Computing for Finance and Portfolio Management",
   "url": "https://link.springer.com/collections/bbbbefgjaa",
   "opens": null,
@@ -1138,6 +1088,16 @@
   "journal_id": 513,
   "source": "scraped",
   "first_seen": "2026-11-25"
+ },
+ {
+  "title": "Special Issue: Artificial Intelligence Adoption, Governance and Innovation for Responsible Futures",
+  "url": "https://link.springer.com/collections/hjgffajabd",
+  "opens": null,
+  "closes": "2027-08-15",
+  "ongoing": false,
+  "journal_id": 911,
+  "source": "scraped",
+  "first_seen": "2026-12-10"
  },
  {
   "title": "Edge AI and Federated Intelligence for Secure and Scalable IoT Ecosystems",
