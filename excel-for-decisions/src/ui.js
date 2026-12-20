@@ -91,7 +91,7 @@ const refresh = () => { renderIntro(); renderWork(); renderGrid(); renderBar(); 
 function renderIntro() {
   const w = W(), x = X(), n = w.steps.length, all = wsDone(S.cur);
   const pills = w.steps.map((s, i) => `<button class="pill${i === x.step ? ' on' : ''}${stepDone(S.cur, s) ? ' done' : ''}" data-step="${i}"><span class="pn">${stepDone(S.cur, s) ? '✓' : i + 1}</span>${esc(s.title)}</button>`).join('') + `<button class="pill dpill${isDecide() ? ' on' : ''}${x.dec != null && x.dec === w.decision.correct(kfn(S.cur)) ? ' done' : ''}" data-step="${n}"><span class="pn">${all ? '★' : LOCK}</span>Decide</button>`;
-  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div>${S.cur > 0 ? `<button class="btn small fillprev" data-fillprev>${prevLabel()}</button>` : ''}</aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
+  $('#intro').innerHTML = `<div class="introgrid"><div class="q"><div class="lbl2">The business question</div><h2>${esc(w.decision.q)}</h2><p>${esc(w.problem)}</p></div><aside class="how"><div class="lbl2">How each task works</div><ol><li><span class="sw a"></span>Step 1: ask the AI</li><li><span class="sw x"></span>Step 2: check it with Excel</li><li><span class="sw c"></span>Both right: go to the next task</li></ol><div class="btns hb"><button class="btn pri walk" data-walk><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Walk me through it</button><button class="btn small" id="reset">${x.confirmReset ? 'Click again to clear' : 'Start again'}</button></div>${S.cur > 0 ? `<button class="btn small fillprev" data-fillprev>${prevLabel()}</button>` : ''}${typeof DL !== 'undefined' && DL[w.id] ? `<div class="dlrow"><div class="lbl2">Work offline</div><div class="dlbtns"><button class="btn small" data-dl="xlsx"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v7M3 5.5 6 8.5 9 5.5M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Excel file</button><button class="btn small" data-dl="pdf"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v7M3 5.5 6 8.5 9 5.5M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Instructions (PDF)</button></div><p class="dlnote">The same tabs and steps, to do in your own Excel.</p></div>` : ''}</aside></div><nav class="stepper" aria-label="Tasks">${pills}</nav>`;
 }
 
 function renderWork() {
@@ -241,6 +241,24 @@ function modal(html, cls = '') {
 }
 function closeModal() { document.getElementById('mback')?.remove() }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('mback')) closeModal() });
+// Offline copies of the current worksheet (shown only once it is unlocked)
+function download(kind) {
+  const f = DL[W().id] && DL[W().id][kind]; if (!f) return;
+  const bin = atob(f.b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const type = kind === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const blob = new Blob([buf], { type });
+  // Inside the claude.ai artifact viewer, files must go through its downloads capability; everywhere else, a normal browser download.
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(d => d ? d.save({ filename: f.name, data: blob }).catch(() => { }) : plainSave(blob, f.name)).catch(() => plainSave(blob, f.name));
+    return;
+  }
+  plainSave(blob, f.name);
+}
+function plainSave(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-dl]'); if (b && S.unlocked.has(S.cur)) download(b.dataset.dl) });
 document.addEventListener('click', e => { if (e.target.id === 'showres') showResult(); if (e.target.closest('[data-close]')) closeModal(); if (e.target.closest('[data-instr]') && S.unlocked.has(S.cur)) showInstructions() });
 
 function showInstructions() {

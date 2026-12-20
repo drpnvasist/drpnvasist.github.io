@@ -24,6 +24,7 @@ Each worksheet and each worksheet's "Walk me through it" guide is locked with a 
 - Decision question at the end of each worksheet, with a result card (score out of 100) that students can copy as an image.
 - Instructions box, a guided tour, and a step-by-step "Walk me through it" mode (not scored).
 - "Fill in earlier worksheets" button on worksheets 2 to 5: fills every unfinished task in the earlier worksheets with the right AI prompt and Excel formula, and unlocks them, for students whose saved progress was lost. Decision questions are left open, and those result cards are marked not scored.
+- Work offline: once a worksheet is unlocked, students can download that worksheet's Excel file (the same tabs, with empty orange and blue answer cells) and an instructions PDF (business problem, steps with target cells, the AI prompts and the decision question). No answers are included.
 - Progress is saved in the student's own browser only.
 
 ## Files
@@ -35,7 +36,10 @@ src/shell.html        Page layout and styles.
 src/engine.js         Excel formula engine (parser, functions, spilling, fill-down).
 src/worksheets.js     Sample data, tasks, prompts, formula options, answers, decisions, lock hashes.
 src/functions.js      Function help cards (what it does, syntax, example, watch out, Google Sheets note).
-src/ui.js             Interface: tasks, checking, locks, tour, walkthrough, result card.
+src/ui.js             Interface: tasks, checking, locks, tour, walkthrough, result card, downloads.
+src/downloads.js      The Excel files and instruction PDFs, packed for the page. Generated: do not edit.
+tools/make_downloads.py   Rebuilds the Excel files and PDFs from src/worksheets.js into src/downloads.js.
+tools/dump-worksheets.js  Used by make_downloads.py to read the worksheet content.
 tools/hash-code.js    Turns a new unlock code into the scrambled value stored in worksheets.js.
 ```
 
@@ -48,8 +52,9 @@ Note: GitHub Pages for a private repository requires a paid GitHub plan. If the 
 ## Editing
 
 1. Edit the files in `src/`.
-2. Run `python3 build.py` to regenerate `index.html`.
-3. Open `index.html` in a browser to check.
+2. If you changed `src/worksheets.js`, run `python3 tools/make_downloads.py` to rebuild the downloads (needs node, openpyxl and playwright). It also writes a `downloads-build/` folder with the plain files for checking; do not upload that folder, as anyone could open the files there without a code.
+3. Run `python3 build.py` to regenerate `index.html`.
+4. Open `index.html` in a browser to check.
 
 To change an unlock code, run `node tools/hash-code.js NEWCODE`, paste the printed value into `codeHash` (worksheet) or `walkHash` (walkthrough) for that worksheet in `src/worksheets.js`, rebuild, and update your private codes file. Codes are not case-sensitive and surrounding spaces are ignored.
 
