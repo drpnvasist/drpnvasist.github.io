@@ -1,0 +1,27 @@
+/* Layout idea: the lock is the shop's own title scene with one paper dialog in front; the game is encrypted in the page and only opens with the code. */
+#lock,#lock *{box-sizing:border-box}
+#lock{position:fixed;inset:0;z-index:50;overflow:hidden;background:var(--cobalt);color:var(--paper);font:400 17px/1.4 var(--f-display)}
+#lock::after{content:"";position:absolute;inset:auto 0 0;height:15%;background:var(--floor)}
+#lock .word{position:absolute;left:var(--pad);top:clamp(20px,5vh,56px);margin:0;font-size:min(12.4vw,27vh);font-weight:800;letter-spacing:-.05em;line-height:.84}
+#lock .art{position:absolute;z-index:1;right:0;bottom:0;width:min(57vw,112vh)}
+#lock .veil{position:absolute;inset:0;z-index:2;background:rgba(16,14,15,.42)}
+#lock .room{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr);place-items:end start;padding:16px var(--pad) clamp(16px,9vh,90px);overflow:auto}
+#lock .box{width:min(480px,100%);background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:28px;padding:clamp(20px,4.4vh,34px) clamp(20px,4vw,34px);animation:lockin .8s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes lockin{from{transform:translateY(40px) scale(.94) rotate(-1.5deg);opacity:0}}
+#lock h1{margin:0 0 12px;font-size:clamp(28px,5vh,38px);font-weight:700;letter-spacing:-.035em;line-height:1;white-space:normal}
+#lock p{margin:0}
+#lock form{display:flex;gap:10px;margin:20px 0 0}
+#lock input{flex:1;min-width:0;height:50px;padding:0 20px;border:1px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 18px var(--f-display);letter-spacing:.05em;text-transform:uppercase;outline:0}
+#lock input::placeholder{color:#6d6663;font-weight:400;letter-spacing:0;text-transform:none}
+#lock button{height:50px;padding:0 24px;border:1px solid var(--ink);border-radius:999px;background:var(--pink);color:var(--ink);font:700 17px var(--f-display);cursor:pointer;transition:background .3s,color .3s}
+#lock button:hover{background:var(--ink);color:var(--paper)}#lock button:disabled{opacity:.6;cursor:wait}
+#lock :is(input,button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#lock #err{min-height:1.4em;margin:8px 0 10px;font-weight:700;font-size:16px;color:#b3240f}
+#lock .ask{border-top:1px solid var(--ink);padding-top:14px;font-size:16px}
+#lock .ask a{color:inherit;font-weight:700;white-space:nowrap;text-underline-offset:3px}
+#lock .no{animation:lockno .4s}@keyframes lockno{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#lock.out{animation:lockout .7s var(--ease-io) both;pointer-events:none}@keyframes lockout{to{clip-path:circle(0 at 50% 50%)}}
+@media(max-width:899px),(max-height:600px){#lock .room{place-items:center;padding:16px}}
+@media(max-width:640px){#lock .word{font-size:19vw}#lock .art{width:100%}}
+@media(max-height:430px){#lock .word{display:none}#lock h1{margin-bottom:6px}#lock form{margin-top:10px}#lock #err{margin:3px 0 5px}#lock .ask{padding-top:8px}}
+@media(prefers-reduced-motion:reduce){#lock,#lock *{animation:none!important;transition:none!important}}
